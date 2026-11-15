@@ -99,7 +99,7 @@ convention 문서에 용어(용어집, Glossary, 용어 표 등)가 있으면 **
 | 구현 (implement, sync의 수정, adopt의 도입 작업) | **전부** | 위 내용에 더해 코드 스타일, 포맷, import, 주석, 로깅, 테스트 작성법, 커밋 규칙 |
 
 - design에는 코드 스타일 · 포맷 · 커밋 규칙을 옮겨 적지 않습니다. 구현 단계에서 convention을 직접 보고 지킵니다.
-- design에서 따른 convention은 01 Architecture의 `### 따른 convention` 표에 남깁니다(항목, 따른 규칙, 근거 문서).
+- 어떤 convention을 따랐는지는 design에 적지 않습니다. design은 convention대로 쓰기만 합니다.
 
 ## 다를 때
 

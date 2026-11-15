@@ -4,7 +4,7 @@
 
 기존 결제 승인 시스템(Spring Boot + Kotlin, 토스페이먼츠)에 주문 기능을 추가합니다. 회원이 상품과 수량을 골라 주문하면 시스템이 주문 금액을 계산하고, 주문과 함께 만들어진 결제로 승인하며, 결제 결과를 주문 상태에 반영합니다. 결제 전 주문 취소와 결제 기한 만료도 포함합니다.
 
-구현은 공통 기반과 도메인 모델부터 시작하여 주문 접수, 결제 연동, 조회, 취소, 만료 순으로 진행하며, 각 단계마다 테스트를 먼저 작성하고(Red) 구현합니다(Green). 테스트는 design 05의 `기준 ↔ 테스트`대로 쓰고(convention: 도메인은 유닛, Service는 통합, Controller는 E2E), 모두 BDD 시나리오입니다.
+구현은 공통 기반과 도메인 모델부터 시작하여 주문 접수, 결제 연동, 조회, 취소, 만료 순으로 진행하며, 각 단계마다 테스트를 먼저 작성하고(Red) 구현합니다(Green). 테스트는 design 05의 `기준 ↔ 테스트`대로 쓰고(도메인은 유닛, Service는 통합, Controller는 E2E), 모두 BDD 시나리오입니다.
 
 ## Tasks
 
@@ -37,8 +37,8 @@
     - _Requirements: 1.5, 1.6, 2.4, 3.5_
 
   - [ ] 2.3 테스트 지원 코드 작성
-    - design 05 "테스트 지원 코드"의 도우미를 도메인 용어 이름으로 작성 (`기본_주문이_접수되어_있다`, `회원(n).결제한다`, `결제사.주문과_같은_내용으로_승인한다`, `거절된다`, `안내받는다` …)
-    - `주문_거절_사유` · `결제_거절_사유` · `주문_안내` · `결제_안내`: 에러 코드 · 메시지(E2E는 응답 코드 포함)와 1:1
+    - design 05 "테스트 지원 코드"의 도우미를 Glossary 영어 이름으로 작성 (`defaultOrderPlaced`, `member(n).pay`, `pg.approvesAsOrdered`, `assertRejected`, `shouldNotify` …)
+    - `OrderRejection` · `PaymentRejection` · `OrderNotice` · `PaymentNotice`: 에러 코드 · 메시지(E2E는 응답 코드 포함)와 1:1
     - 주문·결제 상태 짝 확인 도우미
     - _Requirements: 9.1_
 
@@ -286,7 +286,7 @@
 ## Notes
 
 - **테스트 우선**: 각 기능은 테스트를 먼저 작성해 실패를 확인한 뒤 구현합니다
-- **테스트 종류** (convention): 도메인(`OrderLines`, `OrderDraft`, `OrderFingerprint`)은 유닛, Application Service는 통합, Controller는 E2E입니다. 유닛 · 통합은 거절을 예외로, E2E는 응답 코드까지 확인합니다
+- **테스트 종류**: 도메인(`OrderLines`, `OrderDraft`, `OrderFingerprint`)은 유닛, Application Service는 통합, Controller는 E2E입니다. 유닛 · 통합은 거절을 예외로, E2E는 응답 코드까지 확인합니다
 - **테스트 형식**: BDD 시나리오(given / when / then)이고 이름은 `` `R{N}-{M} <상황>이면 <결과>다` `` 입니다. 결과가 다르면 `R1-2a`, `R1-2b`로 나누고, 결과가 같은 경계값은 파라미터 테스트의 예시로 묶습니다
 - **Property 테스트**: `*` 표시된 태스크는 선택적입니다. 시나리오 테스트가 대표 사례를 이미 검증하며, Property 테스트는 무작위 입력으로 범위를 넓힙니다
 - **테스트 환경**: 통합 · E2E는 H2(MySQL 모드) + `FakePgClient` + `FakeProductCatalog` + 고정 `Clock`, 유닛은 도메인 객체만

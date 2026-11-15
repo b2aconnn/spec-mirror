@@ -177,7 +177,7 @@ END FOR
 
 ### 테스트 이름
 
-고치는 코드가 Payment Confirm Service에 있으므로 convention(`docs/convention/testing.md`)대로 기대 동작은 통합 테스트가 맡고, 회원이 받는 응답 코드가 바뀌므로(`400` → `502`) 그 응답을 확인하는 E2E 시나리오도 둡니다. 테스트는 BDD 시나리오(given / when / then)로 씁니다.
+고치는 코드가 Payment Confirm Service에 있으므로 기대 동작은 통합 테스트가 맡고, 회원이 받는 응답 코드가 바뀌므로(`400` → `502`) 그 응답을 확인하는 E2E 시나리오도 둡니다. 테스트는 BDD 시나리오(given / when / then)로 씁니다.
 
 | bugfix 항목 | 테스트 | 종류 | 위치 |
 |---|---|---|---|

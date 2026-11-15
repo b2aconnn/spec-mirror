@@ -59,27 +59,60 @@ R1-2b 주문 상품이 없거나 20개를 넘으면 주문할 수 없다      �
 
 ### 본문
 
-- `// given` → `// when` → `// then` 주석으로 나눕니다. 이어지는 조건과 결과는 `// and`로 씁니다. 주석도 도메인 용어로 씁니다.
+- `// given` → `// when` → `// then` 주석으로 나눕니다. 이어지는 조건과 결과는 `// and`로 씁니다. 주석은 도메인 용어로, 한국어로 씁니다.
 - **when은 하나**입니다. 행동이 둘이면 시나리오를 나눕니다. 예외를 확인할 때는 when과 then이 한 줄로 붙어도 됩니다(`// when …하면` + `// then …거절된다`).
-- **현상 확인은 테스트 지원 코드가 맡습니다.** 시나리오 본문에는 `결제가_완료된다()`, `거절된다(결제_거절_사유.결제_기한_만료)`처럼 정책을 부르고, 응답 코드 · 에러 코드 · 메시지 · 상태 값 · 호출 횟수 · 로그 확인은 그 안에서 합니다.
-- 테스트 지원 코드의 이름도 도메인 용어로 씁니다(한글이든 영어든 프로젝트 관례). 회원이 받는 안내 · 거절 사유는 requirements의 에러 코드 · 메시지와 1:1인 목록 하나로 둡니다.
+- **현상 확인은 테스트 지원 코드가 맡습니다.** 시나리오 본문에는 `payment.shouldBeCompleted()`, `assertRejected(PaymentRejection.PAYMENT_EXPIRED)`처럼 정책을 부르고, 응답 코드 · 에러 코드 · 메시지 · 상태 값 · 호출 횟수 · 로그 확인은 그 안에서 합니다.
+- 회원이 받는 안내 · 거절 사유는 requirements의 에러 코드 · 메시지와 1:1인 목록 하나로 둡니다.
+
+### 한국어와 영어
+
+사람이 읽는 곳은 한국어, 코드 식별자는 영어입니다.
+
+| 어디 | 언어 |
+|---|---|
+| 테스트 이름 (`@DisplayName`, Kotlin 백틱 이름, `it('…')` 문자열) | 한국어 |
+| given / when / then 주석 | 한국어 |
+| 에러 메시지 문자열 | 한국어 (requirements와 글자까지 같게) |
+| 메서드 · 변수 · 테스트 지원 코드 · enum | 영어. Glossary의 영어 이름을 씁니다 |
+
+- 언어마다 테스트 이름을 다는 곳이 다릅니다. Java는 메서드 이름을 영어로 쓰고 한국어 이름은 `@DisplayName`에, Kotlin은 백틱 함수 이름에, JS / TS는 `it` · `test` 문자열에 씁니다.
+- convention에 식별자도 한글로 쓴다고 정해져 있으면 그것을 따릅니다.
 - 확인하는 것은 줄이지 않습니다. 결과로 관찰되는 것(응답 · 에러 코드 · **메시지까지** · 상태 변화 · 만들어지는지 여부 · 외부 시스템 호출 횟수 · 로그)을 그 테스트가 볼 수 있는 만큼 모두 확인합니다.
 
 ```kotlin
 @ParameterizedTest(name = "기한 {0}")
 @ValueSource(strings = ["정각", "1초 후"])
-fun `R6-11b 결제 기한이 되면 결제를 시작할 수 없다`(시점: String) {
+fun `R6-11b 결제 기한이 되면 결제를 시작할 수 없다`(moment: String) {
     // given 결제 기한이 01:30인 결제가 승인을 기다리고 있다
-    val 결제 = 승인_대기_결제(결제_기한 = "01:30")
+    val payment = pendingPayment(expiresAt = "01:30")
 
     // when 결제 기한 <시점>에 결제를 시작하면
     // then 결제 기한이 지났다는 이유로 거절된다
-    거절된다(결제_거절_사유.결제_기한_만료) {
-        결제.승인을_시작한다(시각 = 결제_기한_기준(시점))
+    assertRejected(PaymentRejection.PAYMENT_EXPIRED) {
+        payment.startConfirm(at = relativeToExpiry(moment))
     }
 
     // and 결제는 승인 대기 그대로다
-    결제.승인_대기_그대로다()
+    payment.shouldStillBePending()
+}
+```
+
+Java (JUnit 5)라면 이렇게 씁니다.
+
+```java
+@ParameterizedTest(name = "기한 {0}")
+@ValueSource(strings = {"정각", "1초 후"})
+@DisplayName("R6-11b 결제 기한이 되면 결제를 시작할 수 없다")
+void cannotStartConfirmWhenExpired(String moment) {
+    // given 결제 기한이 01:30인 결제가 승인을 기다리고 있다
+    Payment payment = pendingPayment("01:30");
+
+    // when 결제 기한 <시점>에 결제를 시작하면
+    // then 결제 기한이 지났다는 이유로 거절된다
+    assertRejected(PaymentRejection.PAYMENT_EXPIRED, () -> payment.startConfirm(relativeToExpiry(moment)));
+
+    // and 결제는 승인 대기 그대로다
+    assertStillPending(payment);
 }
 ```
 

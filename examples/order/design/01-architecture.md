@@ -4,37 +4,13 @@
 
 ## Architecture
 
-### 따른 convention
+### 시스템 아키텍처
 
-| 항목 | 따른 규칙 | 근거 문서 |
-|---|---|---|
-| 구조 | `api` → `application` → `domain` ← `adapter` · `persistence`, 의존은 안쪽으로만 | `docs/convention/architecture.md` |
-| 규칙의 위치 | 주문 · 결제는 상태 전이와 불변식이 있어 Aggregate Root 메서드가 지킴. Application Service는 순서만 조율 | `docs/convention/architecture.md` |
-| 컴포넌트 나누기 | 분리 조건 1 ~ 5에 해당할 때만 따로 둠 (02의 `**역할:**`에 번호) | `docs/convention/architecture.md` |
-| 외부 연동 · 트랜잭션 | 상품 카탈로그는 포트 + 어댑터로 번역. 외부 호출은 트랜잭션 밖, 상태 변경은 조건부 UPDATE | `docs/convention/architecture.md` |
-| 이름 · 예외 | 행위 메서드(`cancel()`, `expire()`), `…Request` → `…Command` → `…Result` → `…Response`, `OrderException` + `OrderErrorCode` | `docs/convention/coding.md` |
-| 요청 검증 | 요청 DTO · 파라미터 · 헤더의 Bean Validation 표준 어노테이션, `message`에 에러 코드, 여러 위반이면 기준 순서상 앞선 하나 | `docs/convention/validation.md` |
-| 테스트 종류 | 도메인은 유닛, Application Service는 통합, Controller는 E2E | `docs/convention/testing.md` |
-
-예시 문서: [convention](../../convention/)
+기존 레이어 구조(`api` / `application` / `domain` / `pg`)에 주문 컴포넌트와 상품 카탈로그 어댑터를 추가합니다.
 
 - **쓰는 것**: Aggregate 2개(주문, 결제), 금액 계산의 Value Object, 상품 카탈로그 포트 + 어댑터(외부 응답을 `CatalogProduct`로 번역)
 - **쓰지 않는 것**: Domain Event. 주문 상태는 결제 상태와 한 트랜잭션에서 함께 바뀌어야 하므로(9.2) 이벤트로 나누지 않고, Order Payment Synchronizer가 결제 트랜잭션 안에서 반영합니다.
 - **기존 구조를 따르는 것**: 상태 변경은 기존 `Payment`와 같이 Repository 조건부 UPDATE로 합니다(9.3). 어떤 전이가 가능한지는 `OrderStatus`가 정합니다.
-
-### 연동 관계
-
-이 기능은 **주문**입니다. 결제(기존)와 같은 서비스 안에 있습니다.
-
-| 상대 | 관계 | 연동 방식 |
-|---|---|---|
-| 결제 | 주문이 결제를 만들고, 결제 상태 변화에 주문이 반응함 | 같은 트랜잭션에서 Order Payment Synchronizer 호출 (9.2) |
-| 상품 (외부 상품 카탈로그) | 주문이 읽음 | 포트 `ProductCatalog` + 어댑터 `HttpProductCatalog`. 외부 응답을 `CatalogProduct`로 번역 |
-| PG | 결제가 요청함. 이 기능에서 바꾸지 않음 | 기존 `PgClient` 그대로 |
-
-### 시스템 아키텍처
-
-기존 레이어 구조(`api` / `application` / `domain` / `pg`)에 주문 컴포넌트와 상품 카탈로그 어댑터를 추가합니다.
 
 ```
 ┌─────────────────────────────────────────────────────────────┐

@@ -2,6 +2,19 @@
 
 이 프로젝트의 변경 이력입니다. 버전은 [Semantic Versioning](https://semver.org/)을 따릅니다.
 
+## [0.12.0] - 2026-11-14
+
+### 제거
+- design 01의 `### 따른 convention` 표와 `### 연동 관계` 섹션. design은 convention대로 쓰기만 하고, 어떤 convention을 따랐는지는 문서에 옮겨 적지 않음
+- 버그 design의 Fix Implementation에 따른 convention 규칙을 적던 것
+- 리뷰어의 `따른 convention` 표 확인 항목. convention을 지키는지는 계속 확인
+- 예제 문서의 convention 출처 표시
+
+### 변경
+- design 01 `### 시스템 아키텍처`에 이 기능의 설계 결정(쓰는 것 · 쓰지 않는 것)을 씀
+- 테스트 코드 식별자는 영어가 기본: 테스트 이름(`@DisplayName`, Kotlin 백틱 이름, `it` 문자열)과 given / when / then 주석, 에러 메시지만 한국어. 메서드 · 변수 · 테스트 지원 코드 · enum은 Glossary 영어 이름. convention에서 한글 식별자를 정하면 그것을 따름
+- 규칙 · 예제의 테스트 코드와 테스트 지원 코드 표를 영어 식별자로 바꾸고 Java(`@DisplayName`) 예시 추가
+
 ## [0.11.0] - 2026-11-13
 
 ### 추가

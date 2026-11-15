@@ -2,7 +2,7 @@
 
 ## Overview
 
-회원이 상품을 찜 목록에 담고, 빼고, 지금 가격과 판매 여부와 함께 볼 수 있게 합니다. 상태 · 규칙이 적은 기능이라 convention대로 서비스 하나(`WishlistService`)와 Repository 하나(`WishRepository`)로 구현하고, 상품 카탈로그는 주문 기능의 `ProductCatalog` 포트를 그대로 씁니다.
+회원이 상품을 찜 목록에 담고, 빼고, 지금 가격과 판매 여부와 함께 볼 수 있게 합니다. 상태 · 규칙이 적은 기능이라 서비스 하나(`WishlistService`)와 Repository 하나(`WishRepository`)로 구현하고, 상품 카탈로그는 주문 기능의 `ProductCatalog` 포트를 그대로 씁니다.
 
 공통 기반(에러 코드, 테이블)을 먼저 만들고, 찜하기 → 찜 해제 → 찜 목록 조회 순으로 진행합니다. 각 기능은 테스트를 먼저 작성하고(Red) 구현합니다(Green). 도메인 객체가 없어 테스트는 서비스 통합 테스트와 E2E 테스트이고, 모두 BDD 시나리오입니다.
 
@@ -16,7 +16,7 @@
 - [ ] 2. 테스트 기준 데이터와 지원 코드 준비
   - 주문 기능의 `FakeProductCatalog`에 상품 301 ~ 400 추가
   - 회원 1 ~ 4의 찜 데이터 (design 05의 테스트 기준 데이터)
-  - design 05 "테스트 지원 코드"의 도우미 (`회원(n).찜한다`, `거절된다`, `안내받는다`, `찜_거절_사유` · `찜_안내` …)
+  - design 05 "테스트 지원 코드"의 도우미 (`member(n).wish`, `assertRejected`, `shouldNotify`, `WishRejection` · `WishNotice` …)
   - _Requirements: 1.4, 3.2_
 
 - [ ] 3. 상품 찜하기
@@ -70,7 +70,7 @@
 ## Notes
 
 - **테스트 우선**: 각 기능은 테스트를 먼저 작성해 실패를 확인한 뒤 구현합니다
-- **테스트 종류** (convention): 판단이 모두 `WishlistService`에 있어 유닛 테스트는 없습니다. 서비스는 통합(거절은 예외로), Controller는 E2E(응답 코드까지)입니다
+- **테스트 종류**: 판단이 모두 `WishlistService`에 있어 유닛 테스트는 없습니다. 서비스는 통합(거절은 예외로), Controller는 E2E(응답 코드까지)입니다
 - **테스트 형식**: BDD 시나리오(given / when / then)이고 이름은 `` `R{N}-{M} <상황>이면 <결과>다` `` 입니다
 - **Property 테스트**: `*` 표시된 태스크는 선택적입니다
 - **작게 유지**: 기능이 작아 중간 Checkpoint 없이 마지막에 한 번 확인합니다. 새 클래스는 엔티티, Repository, 서비스, 컨트롤러, 에러 코드 · 핸들러, DTO뿐입니다

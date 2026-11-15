@@ -6,7 +6,7 @@
 
 ### 테스트 전략 개요
 
-기준은 그 판단을 하는 코드를 확인하는 테스트가 맡습니다. 테스트 종류는 convention(`docs/convention/testing.md`)대로 도메인은 유닛, Application Service는 통합, Controller는 E2E입니다. 모든 테스트는 BDD 시나리오(given / when / then)이고, 이름은 `R{N}-{M} <상황>이면 <결과>다`, 이름과 시나리오는 도메인 용어로 정책을 씁니다.
+기준은 그 판단을 하는 코드를 확인하는 테스트가 맡습니다. 도메인은 유닛, Application Service는 통합, Controller는 E2E입니다. 모든 테스트는 BDD 시나리오(given / when / then)이고, 이름은 `R{N}-{M} <상황>이면 <결과>다`, 이름과 시나리오는 도메인 용어로 정책을 씁니다.
 
 이 기능은 기존 결제 구조를 따라 상태 전이를 Repository 조건부 UPDATE로 하므로([Aggregates](03-data-models.md)), 상태에 따른 판단 대부분을 통합 테스트가 맡습니다. 유닛 테스트는 금액 계산 · 주문 초안 · 주문 내용 지문처럼 저장소 없이 판단하는 Value Object와 Factory가 맡습니다.
 
@@ -49,7 +49,7 @@
 
 #### 3. 에러 ↔ 응답 테스트
 
-convention대로 유닛 · 통합은 거절을 예외(종류 · 에러 코드 · 메시지)로 확인하고, 회원이 받는 응답은 아래 E2E 시나리오가 확인합니다.
+유닛 · 통합은 거절을 예외(종류 · 에러 코드 · 메시지)로 확인하고, 회원이 받는 응답은 아래 E2E 시나리오가 확인합니다.
 
 | 에러 코드 | 응답 | 시나리오 |
 |---|---|---|
@@ -86,17 +86,17 @@ convention대로 유닛 · 통합은 거절을 예외(종류 · 에러 코드 ·
 
 | 이름 | 하는 일 |
 |---|---|
-| `기본_주문이_접수되어_있다(회원)` | 기본 주문(아메리카노 2 + 카페라떼 1, 14,000원)을 저장소에 만듦 (통합) |
-| `회원(n).주문한다(…)` · `결제한다(…)` · `주문을_본다(…)` · `취소한다(…)` | 실제 API 호출 (E2E) |
-| `결제사.주문과_같은_내용으로_승인한다(주문)` · `주문과_다르게_승인한다(주문, 내용)` · `거절한다(…)` · `연결되지_않는다()` · `응답하지_않는다()` | `FakePgClient` 응답을 정함 |
-| `결제사.결제는_한_번만_이루어진다()` · `결제는_이루어지지_않는다()` · `승인이_취소된다(주문)` | `FakePgClient` 호출 횟수 확인 |
-| `상품_카탈로그.확인할_수_없다()` · `판매가를_바꾼다(…)` | `FakeProductCatalog` 응답을 정함 |
-| `시간이_지난다(…)` · `결제_기한_기준으로_이동한다(주문, 시점)` | 고정 `Clock` 이동 |
-| `거절된다(사유) { … }` | 유닛 · 통합: 예외 종류 · 에러 코드 · 메시지 확인 |
-| `결과.안내받는다(안내)` | E2E: 응답 코드 · 에러 코드 · 메시지 확인 |
-| `주문.결제_완료가_된다()` · `결제_실패가_된다(사유)` · `결제_대기_그대로다()` · `취소된다()` · `만료된다()` | 저장된 주문 · 결제 상태 확인 |
-| `운영_기록.정합성_경보가_남는다(주문)` · `결제사_응답_불일치가_남는다(주문, 내용)` | 로그 확인 |
-| `주문_거절_사유` · `결제_거절_사유` · `주문_안내` · `결제_안내` | [에러 코드](04-error-handling.md)와 1:1인 에러 코드 · 메시지(E2E는 응답 코드 포함) 목록 |
+| `defaultOrderPlaced(member)` | 기본 주문(아메리카노 2 + 카페라떼 1, 14,000원)을 저장소에 만듦 (통합) |
+| `member(n).placeOrder(…)` · `pay(…)` · `viewOrder(…)` · `cancel(…)` | 실제 API 호출 (E2E) |
+| `pg.approvesAsOrdered(order)` · `approvesDifferently(order, detail)` · `rejects(…)` · `isUnreachable()` · `doesNotRespond()` | `FakePgClient` 응답을 정함 |
+| `pg.shouldBeChargedOnce()` · `shouldNotBeCharged()` · `shouldCancelApproval(order)` | `FakePgClient` 호출 횟수 확인 |
+| `productCatalog.isUnavailable()` · `changePrice(…)` | `FakeProductCatalog` 응답을 정함 |
+| `timePasses(…)` · `moveRelativeToExpiry(order, moment)` | 고정 `Clock` 이동 |
+| `assertRejected(rejection) { … }` | 유닛 · 통합: 예외 종류 · 에러 코드 · 메시지 확인 |
+| `response.shouldNotify(notice)` | E2E: 응답 코드 · 에러 코드 · 메시지 확인 |
+| `order.shouldBePaid()` · `shouldFailPayment(reason)` · `shouldStillAwaitPayment()` · `shouldBeCanceled()` · `shouldBeExpired()` | 저장된 주문 · 결제 상태 확인 |
+| `opsLog.shouldAlertInconsistency(order)` · `shouldRecordPgMismatch(order, detail)` | 로그 확인 |
+| `OrderRejection` · `PaymentRejection` · `OrderNotice` · `PaymentNotice` | [에러 코드](04-error-handling.md)와 1:1인 에러 코드 · 메시지(E2E는 응답 코드 포함) 목록 |
 
 #### 5. 동시성 테스트
 
@@ -106,7 +106,7 @@ convention대로 유닛 · 통합은 거절을 예외(종류 · 에러 코드 ·
 - 승인 · 취소 · 만료 동시 실행 → 하나만 반영 (9.3)
 
 **도구:**
-- `ExecutorService` + `CountDownLatch`, 도우미 `동시에(n) { … }`
+- `ExecutorService` + `CountDownLatch`, 도우미 `concurrently(n) { … }`
 - `FakePgClient.latencyMillis`로 결제사 응답 지연
 
 #### 6. 기존 테스트 이관

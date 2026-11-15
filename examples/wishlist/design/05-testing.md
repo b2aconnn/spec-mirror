@@ -6,7 +6,7 @@
 
 ### 테스트 전략 개요
 
-기준은 그 판단을 하는 코드를 확인하는 테스트가 맡습니다. 테스트 종류는 convention(`docs/convention/testing.md`)을 따릅니다. 이 기능은 도메인 객체 없이 서비스 하나(Transaction Script)가 판단하므로 **유닛 테스트는 없고**, 서비스는 통합, Controller는 E2E로 테스트합니다. 모든 테스트는 BDD 시나리오(given / when / then)이고, 이름은 `R{N}-{M} <상황>이면 <결과>다`, 이름과 시나리오는 도메인 용어로 정책을 씁니다.
+기준은 그 판단을 하는 코드를 확인하는 테스트가 맡습니다. 이 기능은 도메인 객체 없이 서비스 하나(Transaction Script)가 판단하므로 **유닛 테스트는 없고**, 서비스는 통합, Controller는 E2E로 테스트합니다. 모든 테스트는 BDD 시나리오(given / when / then)이고, 이름은 `R{N}-{M} <상황>이면 <결과>다`, 이름과 시나리오는 도메인 용어로 정책을 씁니다.
 
 #### 1. 테스트 종류
 
@@ -42,13 +42,13 @@
 
 | 이름 | 하는 일 |
 |---|---|
-| `회원(n).찜한다(상품)` · `찜을_뺀다(상품)` · `찜_목록을_본다()` | 통합: Service 호출, E2E: 실제 API 호출 |
-| `회원(n)이_찜한_상품이_있다(…)` | 찜 데이터 준비 |
-| `상품_카탈로그.확인할_수_없다()` · `상품_카탈로그는_조회되지_않는다()` | `FakeProductCatalog` 장애 스위치 · 호출 횟수 |
-| `거절된다(찜_거절_사유) { … }` | 통합: 예외 종류 · 에러 코드 · 메시지 확인 |
-| `결과.안내받는다(찜_안내)` | E2E: 응답 코드 · 에러 코드 · 메시지 확인 |
-| `찜_목록에_한_번만_있다(상품)` · `찜_목록에_없다(상품)` | 저장된 찜 확인 |
-| `찜_거절_사유` · `찜_안내` | [에러 코드](04-error-handling.md)와 1:1인 에러 코드 · 메시지(E2E는 응답 코드 포함) 목록 |
+| `member(n).wish(product)` · `unwish(product)` · `viewWishlist()` | 통합: Service 호출, E2E: 실제 API 호출 |
+| `member(n).hasWished(…)` | 찜 데이터 준비 |
+| `productCatalog.isUnavailable()` · `shouldNotBeQueried()` | `FakeProductCatalog` 장애 스위치 · 호출 횟수 |
+| `assertRejected(WishRejection) { … }` | 통합: 예외 종류 · 에러 코드 · 메시지 확인 |
+| `response.shouldNotify(WishNotice)` | E2E: 응답 코드 · 에러 코드 · 메시지 확인 |
+| `shouldHaveWishedOnce(product)` · `shouldNotHaveWished(product)` | 저장된 찜 확인 |
+| `WishRejection` · `WishNotice` | [에러 코드](04-error-handling.md)와 1:1인 에러 코드 · 메시지(E2E는 응답 코드 포함) 목록 |
 
 **예시:**
 
@@ -56,16 +56,16 @@
 @Test
 fun `R1-3b 찜 목록에 100개가 있으면 더 담을 수 없다`() {
     // given 회원 3의 찜 목록에 상품 100개가 있다
-    val 회원 = 회원(3)
+    val member = member(3)
 
     // when 회원이 아메리카노를 담으면
     // then 찜 목록이 가득 찼다는 이유로 거절된다
-    거절된다(찜_거절_사유.찜_목록_가득_참) {
-        회원.찜한다(아메리카노)
+    assertRejected(WishRejection.WISHLIST_FULL) {
+        member.wish(americano)
     }
 
     // and 아메리카노는 찜 목록에 없다
-    회원.찜_목록에_없다(아메리카노)
+    member.shouldNotHaveWished(americano)
 }
 ```
 

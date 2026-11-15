@@ -128,8 +128,6 @@ Convention docs are found in two ways (both are read):
 | Design | design rules only | structure, naming, errors and error responses, validation, transactions, test kinds |
 | Implementation (implement, sync) | everything | the above plus code style, logging, how to write tests, commit rules |
 
-The design records which rules it followed (design 01's `따른 convention` table).
-
 **When the convention conflicts with spec-mirror**, only the three things that link spec and code stay spec-mirror's; everything else follows the convention.
 
 - Test names such as `R6-17 결제사가 주문과 같은 내용으로 승인하면 결제가 완료된다`, with given / when / then bodies
@@ -154,7 +152,7 @@ Example: [examples/convention/](examples/convention/) (Spring backend, 3 layer +
 - **Architecture follows your conventions.** 3 layer or DDD, design and code follow your conventions. If there are none, Claude recommends a structure that fits the project's size ([Following your team's conventions](#following-your-teams-conventions)).
 - **Requirements are written in natural Korean by default** (`# 요구사항`, `## 개요`, `**사용자 이야기:**` …). The English frame (`# Requirements Document`, `## Introduction`, `**User Story:** As a …`) is still accepted, so existing documents keep passing the checks.
 - **Spec and code are linked by number.** Each criterion links to test scenarios (`R1-2 …`) and one code branch (`// R1-2`). `/spec-mirror:sync` finds the gaps.
-- **Tests are BDD scenarios.** Names read as "<situation> then <outcome>" sentences in domain language (e.g. `R6-17 결제사가 주문과 같은 내용으로 승인하면 결제가 완료된다`), bodies are given / when / then. Tests state the policy, not observed details like status codes; those checks live in test support code. Boundary values with the same outcome are examples of one scenario.
+- **Tests are BDD scenarios.** Names read as "<situation> then <outcome>" sentences in domain language (e.g. `R6-17 결제사가 주문과 같은 내용으로 승인하면 결제가 완료된다`), bodies are given / when / then. Tests state the policy, not observed details like status codes; those checks live in test support code. Boundary values with the same outcome are examples of one scenario. Only test names and given / when / then comments are Korean; methods, variables and test support code use the glossary English names (unless your conventions say to use Korean identifiers).
 - **No criterion goes untested.** design 05 maps every criterion to the test that checks it, and every error has at least one scenario checking the response the user actually gets. Test kinds (unit, integration, E2E …) come from your conventions.
 
 ## Commands
