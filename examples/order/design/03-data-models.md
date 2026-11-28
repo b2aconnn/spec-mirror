@@ -8,8 +8,8 @@
 
 | Aggregate | Root | 함께 묶이는 것 | 지키는 규칙 |
 |---|---|---|---|
-| 주문 | `Order` | `OrderItem`(주문 항목), 주문 금액, 결제 기한, 중복 주문 방지 키 | Requirements 1.15, 1.17, 2.6, 2.7, 3.5 |
-| 결제 | `Payment` (기존) | 결제 금액, 결제 기한, 실패 사유 | Requirements 6.24, 6.25, 6.26 |
+| 주문 | `Order` | `OrderItem`(주문 항목), 주문 금액, 결제 기한, 중복 주문 방지 키 | Requirements 1.11, 1.13, 2.5, 2.6, 3.4 |
+| 결제 | `Payment` (기존) | 결제 금액, 결제 기한, 실패 사유 | Requirements 6.22, 6.23, 6.24 |
 
 - 결제는 주문을 객체가 아니라 주문번호(`orderId`)로 참조합니다.
 - 두 Aggregate에 걸친 규칙(9.1 ~ 9.3)은 한 트랜잭션에서 결제 → 주문 순서로 바꿔 지킵니다. 한 트랜잭션에서 Aggregate 둘을 바꾸는 근거는 9.2(한쪽만 바뀐 상태가 보이지 않음)입니다. 자세한 경계는 [아키텍처](01-architecture.md)의 트랜잭션 경계에 있습니다.
@@ -19,9 +19,9 @@
 
 | Value Object | 지키는 규칙 | 위치 |
 |---|---|---|
-| `OrderLines` | 판매가로 금액 계산, 금액 한도 (1.9, 1.10) | [컴포넌트 5](02-components.md) |
+| `OrderLines` | 판매가로 금액 계산, 금액 한도 (1.5, 1.6) | [컴포넌트 5](02-components.md) |
 
-요청만 보고 알 수 있는 기준(상품 개수 · 수량 · 중복 상품 1.2 → 1.3 → 1.4, 키 형식 2.1)은 Value Object가 아니라 요청 DTO의 어노테이션으로 확인합니다([컴포넌트 1](02-components.md)).
+요청만 보고 알 수 있는 기준(상품 개수 · 수량 · 중복 상품 1.V1 → 1.V2 → 1.V3, 키 형식 2.V1)은 Value Object가 아니라 요청 DTO의 어노테이션으로 확인합니다([컴포넌트 1](02-components.md)).
 
 ### Domain Entities
 
@@ -184,10 +184,10 @@ interface PaymentRepository : JpaRepository<Payment, Long> {
 
 ```kotlin
 data class PlaceOrderRequest(
-    // R1-2
+    // R1-V1
     @field:NotEmpty(message = "INVALID_ORDER_ITEM_COUNT")
     @field:Size(max = 20, message = "INVALID_ORDER_ITEM_COUNT")
-    // R1-4
+    // R1-V3
     @field:UniqueProductIds
     @field:Valid
     val items: List<OrderItemRequest>? = null,   // 금액 필드 없음
@@ -201,7 +201,7 @@ data class PlaceOrderRequest(
 
 data class OrderItemRequest(
     val productId: Long,
-    // R1-3
+    // R1-V2
     @field:Min(1, message = "INVALID_ORDER_QUANTITY")
     @field:Max(99, message = "INVALID_ORDER_QUANTITY")
     val quantity: Int,

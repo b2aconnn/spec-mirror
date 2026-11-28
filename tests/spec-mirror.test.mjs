@@ -72,9 +72,11 @@ describe('정답 예제', () => {
     assert.deepEqual(r.report.warnings, [], fmt(r.report.warnings))
   })
 
-  test('order: Requirement 9개, 기준 수가 문서와 같고 Property 20개', () => {
+  test('order: Requirement 9개, 기준 · 요청 유효값 · 책임 수가 문서와 같고 Property 20개', () => {
     const r = project().check('order')
-    assert.deepEqual(r.first.requirements.map((x) => x.criteria.length), [17, 8, 5, 5, 9, 26, 7, 7, 5])
+    assert.deepEqual(r.first.requirements.map((x) => x.criteria.length), [16, 8, 4, 4, 8, 25, 7, 6, 5])
+    assert.deepEqual(r.first.requirements.map((x) => x.criteria.filter((c) => c.kind === 'validation').length), [3, 1, 0, 1, 0, 1, 0, 0, 0])
+    assert.deepEqual(r.first.requirements.map((x) => x.responsibilities.length), [1, 1, 1, 1, 1, 1, 1, 1, 0])
     assert.equal(r.design.properties.length, 20)
   })
 
@@ -122,23 +124,34 @@ mutationCases('requirements 검사', 'order', 'requirements.md', [
   ['REQ002', '요구사항 번호 건너뜀', '### 요구사항 2: 중복 주문 방지', '### 요구사항 3: 중복 주문 방지'],
   ['REQ003', '사용자 이야기 형식', '**사용자 이야기:** 회원은 상품과 수량을 골라 주문하고 싶다.', '**사용자 이야기:** 회원은 상품과 수량을 골라 주문한다.'],
   ['REQ003', '영어 User Story 형식', '**사용자 이야기:** 회원은 상품과 수량을 골라 주문하고 싶다. 시스템이 정한 금액으로 결제하기 위해서다.', '**User Story:** 회원은 상품과 수량을 골라 주문한다'],
-  ['REQ004', '인수 조건 누락', '#### 인수 조건\n\n##### 처리 흐름\n\n1. 🟢 **회원은 상품과', '##### 처리 흐름\n\n1. 🟢 **회원은 상품과'],
+  ['REQ004', '인수 조건 누락', '#### 인수 조건\n\n##### 요청\n\n**책임:** 회원은 상품과', '##### 요청\n\n**책임:** 회원은 상품과'],
   ['REQ021', '한국어 틀과 영어 틀이 섞임', '## 확인이 필요한 사항', '## Open Questions', 'warning'],
-  ['REQ005', '허용되지 않은 기준 묶음', '##### 항상 지켜야 할 규칙\n\n15.', '##### 기타 규칙\n\n15.'],
-  ['REQ006', '기준 번호 건너뜀', '2. 🟠 **주문 상품은 1개 이상 20개 이하로', '3. 🟠 **주문 상품은 1개 이상 20개 이하로'],
-  ['REQ007', '굵은 규칙 누락', '2. 🟠 **주문 상품은 1개 이상 20개 이하로 담을 수 있다.**', '2. 🟠 주문 상품은 1개 이상 20개 이하로 담을 수 있다.'],
-  ['REQ019', '처리 흐름 기준에 색 표시 없음', '2. 🟠 **주문 상품은 1개 이상 20개 이하로', '2. **주문 상품은 1개 이상 20개 이하로'],
-  ['REQ019', '정해지지 않은 아이콘', '2. 🟠 **주문 상품은 1개 이상 20개 이하로', '2. 🔴 **주문 상품은 1개 이상 20개 이하로'],
-  ['REQ019', '색 뒤에 종류 글자', '2. 🟠 **주문 상품은 1개 이상 20개 이하로', '2. 🟠 `검증` **주문 상품은 1개 이상 20개 이하로'],
-  ['REQ019', '항상 지켜야 할 규칙에 색 표시', '15. **주문 금액은 언제나 시스템이 계산한다.**', '15. 🟢 **주문 금액은 언제나 시스템이 계산한다.**'],
-  ['REQ020', '색 범례 없음', '| 🟢 기능 흐름 (요청 · 동작 · 응답) | 🟠 검증 | 🟣 외부 요청 |\n|---|---|---|\n\n', '', 'warning'],
-  ['REQ008', '허용되지 않은 항목 이름', '   - 경계: 20개 가능, 21개 불가', '   - 범위: 20개 가능, 21개 불가', 'warning'],
+  ['REQ005', '허용되지 않은 기준 묶음', '##### 항상 지켜야 할 규칙\n\n11.', '##### 기타 규칙\n\n11.'],
+  ['REQ005', '예전 처리 흐름 묶음', '##### 비즈니스 흐름\n\n1. 🟣 **주문 상품의', '##### 처리 흐름\n\n1. 🟣 **주문 상품의'],
+  ['REQ005', '묶음 순서', '##### 요청\n\n**책임:** 회원은 주문번호로 자신의 주문을 조회할 수 있다.\n\n##### 비즈니스 흐름\n', '##### 비즈니스 흐름\n\n##### 요청\n\n**책임:** 회원은 주문번호로 자신의 주문을 조회할 수 있다.\n'],
+  ['REQ022', '책임 없음', '**책임:** 회원은 상품과 수량을 골라 주문할 수 있다.\n', ''],
+  ['REQ022', '책임이 둘', '**책임:** 회원은 상품과 수량을 골라 주문할 수 있다.\n', '**책임:** 회원은 상품과 수량을 골라 주문할 수 있다.\n**책임:** 회원은 주문을 다시 할 수 있다.\n'],
+  ['REQ022', '요청 유효값 줄 없음', '**요청 유효값**\n\n- V1. **주문 상품은', '- V1. **주문 상품은'],
+  ['REQ022', '요청 묶음에 번호 기준', '- V1. **주문 상품은 1개 이상 20개 이하로', '1. **주문 상품은 1개 이상 20개 이하로'],
+  ['REQ006', '요청 유효값 번호 건너뜀', '- V2. **상품별 수량은', '- V3. **상품별 수량은'],
+  ['REQ006', '기준 번호 건너뜀', '3. 🟠 **존재하지 않는 상품은', '4. 🟠 **존재하지 않는 상품은'],
+  ['REQ007', '굵은 규칙 누락', '3. 🟠 **존재하지 않는 상품은 주문할 수 없다.**', '3. 🟠 존재하지 않는 상품은 주문할 수 없다.'],
+  ['REQ007', '요청 유효값 굵은 규칙 누락', '- V1. **주문 상품은 1개 이상 20개 이하로 담을 수 있다.**', '- V1. 주문 상품은 1개 이상 20개 이하로 담을 수 있다.'],
+  ['REQ019', '비즈니스 흐름 기준에 색 표시 없음', '3. 🟠 **존재하지 않는 상품은', '3. **존재하지 않는 상품은'],
+  ['REQ019', '요청 유효값에 색 표시', '- V1. **주문 상품은', '- V1. 🟠 **주문 상품은'],
+  ['REQ019', '정해지지 않은 아이콘', '3. 🟠 **존재하지 않는 상품은', '3. 🔴 **존재하지 않는 상품은'],
+  ['REQ019', '색 뒤에 종류 글자', '3. 🟠 **존재하지 않는 상품은', '3. 🟠 `검증` **존재하지 않는 상품은'],
+  ['REQ019', '항상 지켜야 할 규칙에 색 표시', '11. **주문 금액은 언제나 시스템이 계산한다.**', '11. 🟢 **주문 금액은 언제나 시스템이 계산한다.**'],
+  ['REQ020', '색 범례 없음', '| 🟢 기능 (동작 · 응답) | 🟠 검증 | 🟣 외부 요청 |\n|---|---|---|\n\n', '', 'warning'],
+  ['REQ008', '허용되지 않은 항목 이름', '  - 경계: 20개 가능, 21개 불가', '  - 범위: 20개 가능, 21개 불가', 'warning'],
+  ['REQ008', '책임의 허용되지 않은 항목 이름', '- 요청 정보: 주문 항목 목록(상품, 수량), 중복 주문 방지 키', '- 입력: 주문 항목 목록(상품, 수량), 중복 주문 방지 키', 'warning'],
   ['REQ010', '에러 항목 형식', '- 에러: `400` `INVALID_ORDER_ITEM_COUNT`', '- 에러: 400 잘못된 개수'],
   ['REQ011', '응답에 상태 없음', '   - 응답: `200` — 기존 주문 정보', '   - 응답: 기존 주문 정보', 'warning'],
   ['REQ012', '메시지 따옴표 없음', '- 메시지: "주문 상품은 1개 이상 20개 이하로 담아주세요."', '- 메시지: 주문 상품은 1개 이상 20개 이하로 담아주세요.', 'warning'],
   ['REQ013', '금지 표현', '비어 있거나 20개를 넘으면 주문을 받지 않는다.', '비어 있거나 20개를 넘으면 예외 처리한다.'],
-  ['REQ014', '기술 용어 (인라인 코드 안)', '1. 🟢 **회원은 상품과 수량을 골라 주문할 수 있다.**', '1. 🟢 **회원은 `POST /api/orders` 로 주문할 수 있다.**'],
-  ['REQ014', '처리 방식', '16. **주문을 접수하는 동안 PG에는 어떤 요청도 보내지 않는다.**', '16. **주문 접수 알림은 메시지 큐로 비동기 발송한다.**'],
+  ['REQ014', '기술 용어 (인라인 코드 안)', '**책임:** 회원은 상품과 수량을 골라 주문할 수 있다.', '**책임:** 회원은 `POST /api/orders` 로 주문할 수 있다.'],
+  ['REQ014', '처리 방식', '12. **주문을 접수하는 동안 PG에는 어떤 요청도 보내지 않는다.**', '12. **주문 접수 알림은 메시지 큐로 비동기 발송한다.**'],
+  ['REQ016', '없는 요청 유효값 참조', '주문 상품 1~20개, 상품별 수량 1~99개 (1.V1, 1.V2)', '주문 상품 1~20개, 상품별 수량 1~99개 (1.V1, 1.V5)'],
   ['REQ015', '코드 식별자', '- 이유: 추측할 수 없어야 하고', '- 이유: OrderIdGenerator 가 추측할 수 없어야 하고', 'warning'],
   ['REQ016', '없는 기준 참조', '주문: 7.1에 따라 결제 완료', '주문: 7.9에 따라 결제 완료'],
   ['REQ016', '없는 Requirement 참조', '이유: 기한 만료 처리는 Requirement 8이 맡는다', '이유: 기한 만료 처리는 Requirement 12가 맡는다'],
@@ -166,7 +179,7 @@ describe('requirements 색 범례 위치', () => {
   test('REQ020 범례가 Requirements 아래가 아니라 맨 위(제목 아래)에 있으면 경고', () => {
     const p = project()
     const f = p.file('order', 'requirements.md')
-    const legend = '| 🟢 기능 흐름 (요청 · 동작 · 응답) | 🟠 검증 | 🟣 외부 요청 |\n|---|---|---|\n\n'
+    const legend = '| 🟢 기능 (동작 · 응답) | 🟠 검증 | 🟣 외부 요청 |\n|---|---|---|\n\n'
     edit(f, '## 기능별 요구사항\n\n' + legend, '## 기능별 요구사항\n\n')
     edit(f, '# 요구사항\n\n', '# 요구사항\n\n' + legend)
     assert.equal(warningsOf(p.check('order'), 'REQ020').length, 1)
@@ -180,7 +193,7 @@ describe('requirements 허용 규칙', () => {
   })
   test('extraItemLabels 로 항목 이름을 늘릴 수 있다', () => {
     const p = project({ config: { extraItemLabels: ['범위'] } })
-    edit(p.file('order', 'requirements.md'), '   - 경계: 20개 가능, 21개 불가', '   - 범위: 20개 가능, 21개 불가')
+    edit(p.file('order', 'requirements.md'), '  - 경계: 20개 가능, 21개 불가', '  - 범위: 20개 가능, 21개 불가')
     assert.equal(warningsOf(p.check('order'), 'REQ008').length, 0)
   })
   test('큰따옴표 안의 안내 문구와 코드 블록은 검사하지 않는다', () => {
@@ -201,10 +214,12 @@ mutationCases('design 검사', 'order', 'design.md', [
 mutationCases('design 본문 검사', 'order', 'design/07-correctness-properties.md', [
   ['DES006', 'Property Reflection 누락', '**Property Reflection:**', '**Reflection:**'],
   ['DES007', 'Classification 값', 'Classification: EXAMPLE\n  Test Strategy: FakeProductCatalog를 장애 상태로', 'Classification: SCENARIO\n  Test Strategy: FakeProductCatalog를 장애 상태로'],
-  ['DES008', 'Prework 제목이 기준 문장과 다름', '1.6 상품 정보를 확인할 수 없으면 주문을 받지 않는다', '1.6 카탈로그 장애 시 거절', 'warning'],
+  ['DES008', 'Prework 제목이 기준 문장과 다름', '1.2 상품 정보를 확인할 수 없으면 주문을 받지 않는다', '1.2 카탈로그 장애 시 거절', 'warning'],
+  ['DES008', '요청 유효값 Prework 제목이 다름', '1.V1 주문 상품은 1개 이상 20개 이하로 담을 수 있다', '1.V1 상품 개수 제한', 'warning'],
   ['DES009', 'Property 번호 건너뜀', '### Property 2: 상품별 수량 제한', '### Property 3: 상품별 수량 제한'],
   ['DES009', 'For any 누락', '*For any* 회원 A의 주문에 대해', '회원 A의 주문에 대해'],
-  ['DES010', '없는 기준 검증', '**Validates: Requirements 8.7**', '**Validates: Requirements 8.9**'],
+  ['DES010', '없는 기준 검증', '**Validates: Requirements 8.6**', '**Validates: Requirements 8.9**'],
+  ['DES010', '없는 요청 유효값 검증', '**Validates: Requirements 1.V3**', '**Validates: Requirements 1.V9**'],
 ])
 
 mutationCases('design 용어 표', 'order', 'design/03-data-models.md', [
@@ -263,8 +278,9 @@ mutationCases('tasks 검사', 'order', 'tasks.md', [
   ['TSK001', '섹션 누락', '## Notes', '## 메모'],
   ['TSK002', '체크박스 줄 형식', '- [ ] 4. Checkpoint - 기본 구조 확인', '- [] 4. Checkpoint - 기본 구조 확인'],
   ['TSK003', '하위 번호 건너뜀', '  - [ ] 2.2 FakeProductCatalog 작성', '  - [ ] 2.3 FakeProductCatalog 작성'],
-  ['TSK004', '_Requirements_ 형식', '    - _Requirements: 2.3, 6.11, 8.2_', '    - Requirements: 2.3, 6.11, 8.2 _Requirements_'],
-  ['TSK004', '없는 기준 참조', '    - _Requirements: 2.3, 6.11, 8.2_', '    - _Requirements: 2.3, 6.11, 8.20_'],
+  ['TSK004', '_Requirements_ 형식', '    - _Requirements: 2.2, 6.9, 8.1_', '    - Requirements: 2.2, 6.9, 8.1 _Requirements_'],
+  ['TSK004', '없는 기준 참조', '    - _Requirements: 2.2, 6.9, 8.1_', '    - _Requirements: 2.2, 6.9, 8.20_'],
+  ['TSK004', '없는 요청 유효값 참조', '    - _Requirements: 1.V1, 1.V2, 1.V3, 2.V1_', '    - _Requirements: 1.V1, 1.V2, 1.V4, 2.V1_'],
   ['TSK005', '없는 Property', '    - **Property 17: 만료 대상 선정**', '    - **Property 27: 만료 대상 선정**'],
   ['TSK005', 'Property 이름 다름', '    - **Property 17: 만료 대상 선정**', '    - **Property 17: 만료 대상**', 'warning'],
   ['TSK007', '그래프 JSON 깨짐', '{ "id": 0, "tasks": ["0"] },', '{ "id": 0, "tasks": ["0"] ,'],
@@ -288,13 +304,13 @@ mutationCases('bugfix.md 검사', BUG, 'bugfix.md', [
   ['BUG007', '유지할 동작에 지금처럼 없음', '3.4 **한 번 조회로도 확정되지 않으면 지금처럼 결과를', '3.4 **한 번 조회로도 확정되지 않으면 결과를'],
   ['BUG007', '기대 동작에 지금처럼', '2.2 **회원에게 보여주는 안내 문구에는', '2.2 **지금처럼 회원에게 보여주는 안내 문구에는', 'warning'],
   ['BUG008', '허용되지 않은 항목 이름', '   - 이유: 대조 항목은 회원이', '   - 배경: 대조 항목은 회원이', 'warning'],
-  ['BUG009', '에러 형식', '   - 에러: `502` `PG_RESPONSE_MISMATCH`\n   - 메시지: "결제사 응답이 주문 정보와 일치하지 않아 결제를 취소했습니다."\n   - 명세: order 6.21', '   - 에러: 502 불일치\n   - 메시지: "결제사 응답이 주문 정보와 일치하지 않아 결제를 취소했습니다."\n   - 명세: order 6.21'],
+  ['BUG009', '에러 형식', '   - 에러: `502` `PG_RESPONSE_MISMATCH`\n   - 메시지: "결제사 응답이 주문 정보와 일치하지 않아 결제를 취소했습니다."\n   - 명세: order 6.19', '   - 에러: 502 불일치\n   - 메시지: "결제사 응답이 주문 정보와 일치하지 않아 결제를 취소했습니다."\n   - 명세: order 6.19'],
   ['BUG012', '금지 표현', '대사는 회원에게 응답하지 않으며', '대사는 적절한 처리를 하며'],
   ['BUG013', '기술 용어', '3.5 **대사가 같은 불일치를 확인하면', '3.5 **대사 배치의 `PaymentReconciler` 클래스가 같은 불일치를 확인하면'],
-  ['BUG015', '명세 형식', '   - 명세: order 6.22', '   - 명세: 결제 승인 6.22'],
-  ['BUG015', '없는 기능 명세', '   - 명세: order 6.22', '   - 명세: payment 6.22'],
-  ['BUG015', '없는 기준', '   - 명세: order 6.22', '   - 명세: order 6.40'],
-  ['BUG016', '명세 없음', '   - 응답: `202` `PAYMENT_RESULT_UNKNOWN`\n   - 메시지: "결제 결과를 확인 중입니다. 잠시 후 결제 내역을 확인해주세요."\n   - 명세: order 6.22', '   - 응답: `202` `PAYMENT_RESULT_UNKNOWN`\n   - 메시지: "결제 결과를 확인 중입니다. 잠시 후 결제 내역을 확인해주세요."', 'warning'],
+  ['BUG015', '명세 형식', '   - 명세: order 6.20', '   - 명세: 결제 승인 6.22'],
+  ['BUG015', '없는 기능 명세', '   - 명세: order 6.20', '   - 명세: payment 6.22'],
+  ['BUG015', '없는 기준', '   - 명세: order 6.20', '   - 명세: order 6.40'],
+  ['BUG016', '명세 없음', '   - 응답: `202` `PAYMENT_RESULT_UNKNOWN`\n   - 메시지: "결제 결과를 확인 중입니다. 잠시 후 결제 내역을 확인해주세요."\n   - 명세: order 6.20', '   - 응답: `202` `PAYMENT_RESULT_UNKNOWN`\n   - 메시지: "결제 결과를 확인 중입니다. 잠시 후 결제 내역을 확인해주세요."', 'warning'],
   ['BUG017', '없는 기능 기준 참조', '   - 주문: order 7.2에 따라 결제 실패\n   - 에러: `502`', '   - 주문: order 7.12에 따라 결제 실패\n   - 에러: `502`'],
   ['BUG017', '없는 항목 참조', '   - 재현: 1.1과 같다.', '   - 재현: 1.4와 같다.'],
 ])
@@ -309,7 +325,7 @@ describe('bugfix.md 명세 연결', () => {
   test('명세: 새 기준 · 없음 은 오류가 아니다', () => {
     const p = project()
     const f = p.file(BUG, 'bugfix.md')
-    edit(f, '   - 명세: order 6.22', '   - 명세: 새 기준 (order)')
+    edit(f, '   - 명세: order 6.20', '   - 명세: 새 기준 (order)')
     edit(f, '   - 명세: order 7.2', '   - 명세: 없음')
     assert.deepEqual(p.check(BUG).report.errors, [])
   })
@@ -546,17 +562,23 @@ describe('훅', () => {
 // ─────────────────────────────── 추적 ───────────────────────────────
 
 describe('추적', () => {
-  test('기능: 코드에만 있는 번호, 처리 흐름 순서, 메시지', () => {
+  test('기능: 코드에만 있는 번호, 비즈니스 흐름 순서, 메시지, 요청 유효값(V)', () => {
     const p = project()
-    p.write('src/test/OrderPlaceAcceptanceTest.kt', 'fun `R1-2 주문 상품은 1개 이상 20개 이하로 담을 수 있다`() {}\nfun `R1-99 없는 기준`() {}\n')
-    p.write('src/main/OrderPlaceService.kt', '// R1-3\nval a = 1\n// R1-2\nval b = "주문 상품은 1개 이상 20개 이하로 담아주세요."\n// R1-77\n')
+    p.write('src/test/OrderPlaceAcceptanceTest.kt', 'fun `R1-V1b 주문 상품이 21개면 주문할 수 없다`() {}\nfun `R1-2 상품 정보를 확인할 수 없으면 주문할 수 없다`() {}\nfun `R1-99 없는 기준`() {}\nfun `R1-V9 없는 요청 유효값`() {}\n')
+    p.write('src/main/OrderPlaceService.kt', '// R1-V1\nval v = "주문 상품은 1개 이상 20개 이하로 담아주세요."\n// R1-3\nval a = 1\n// R1-2\nval b = 2\n// R1-77\n')
     const t = trace(p.dir, p.config(), 'order')
-    assert.deepEqual(t.rows.find((r) => r.id === 'R1-2').tests, ['src/test/OrderPlaceAcceptanceTest.kt:1'])
+    const row = (id) => t.rows.find((r) => r.id === id)
+    assert.deepEqual(row('R1-V1').tests, ['src/test/OrderPlaceAcceptanceTest.kt:1'])
+    assert.deepEqual(row('R1-V1').code, ['src/main/OrderPlaceService.kt:1'])
+    assert.equal(row('R1-V1').group, '요청')
+    assert.deepEqual(row('R1-2').tests, ['src/test/OrderPlaceAcceptanceTest.kt:2'])
     assert.ok(t.orphans.some((o) => o.id === 'R1-99' && o.kind === 'test'))
+    assert.ok(t.orphans.some((o) => o.id === 'R1-V9' && o.kind === 'test'))
     assert.ok(t.orphans.some((o) => o.id === 'R1-77' && o.kind === 'code'))
     assert.ok(t.orderIssues.some((o) => /R1-2 가 R1-3 보다 아래/.test(o.message)))
-    assert.ok(!t.messages.some((m) => m.id === 'R1-2'))
-    assert.ok(t.messages.some((m) => m.id === 'R1-3'))
+    assert.ok(!t.orderIssues.some((o) => /V1/.test(o.message)))
+    assert.ok(!t.messages.some((m) => m.id === 'R1-V1'))
+    assert.ok(t.messages.some((m) => m.id === 'R1-V2'))
   })
 
   test('기능: Glossary 상태 값이 코드에 없으면 알린다 (코드가 없으면 건너뜀)', () => {
@@ -568,12 +590,12 @@ describe('추적', () => {
     assert.equal(t.states[0].term, '판매 종료')
   })
 
-  test('버그: 기능 기준(R6-21c) 테스트와 버그 이름이 있는 B 테스트를 찾는다', () => {
+  test('버그: 기능 기준(R6-19c) 테스트와 버그 이름이 있는 B 테스트를 찾는다', () => {
     const p = project()
-    p.write('src/test/OrderPaymentConfirmAcceptanceTest.kt', 'fun `R6-21c 즉시 조회에서 대조 결과가 다르면 502`() {}\nfun `R6-18 대조`() {}\n')
+    p.write('src/test/OrderPaymentConfirmAcceptanceTest.kt', 'fun `R6-19c 즉시 조회에서 대조 결과가 다르면 502`() {}\nfun `R6-16 대조`() {}\n')
     p.write('src/test/ConfirmRecheckMismatchPropertyTest.kt', `// ${BUG}\nfun \`B3-5 대사 배치는 그대로\`() {}\n`)
     p.write('src/test/OtherTest.kt', 'fun `B3-4 다른 버그`() {}\n')
-    p.write('src/main/PaymentConfirmService.kt', '// R6-21\nval x = 1\n')
+    p.write('src/main/PaymentConfirmService.kt', '// R6-19\nval x = 1\n')
     const t = trace(p.dir, p.config(), BUG)
     const row = (id) => t.rows.find((r) => r.id === id)
     assert.equal(t.type, 'bugfix')
@@ -662,6 +684,7 @@ describe('CLI', () => {
 
   test('expandRefs', () => {
     assert.deepEqual(expandRefs('1.1 ~ 1.3, 2.4').map(([n, m]) => `${n}.${m}`), ['1.1', '1.2', '1.3', '2.4'])
+    assert.deepEqual(expandRefs('1.V1 ~ 1.V3, 1.1, 2.V1').map(([n, m]) => `${n}.${m}`), ['1.V1', '1.V2', '1.V3', '1.1', '2.V1'])
   })
 })
 

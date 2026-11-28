@@ -23,11 +23,11 @@ class WishlistService(
 
     /**
      * 상품을 찜 목록에 담습니다.
-     * 1. 이미 찜한 상품 → 기존 찜 반환 (1.2)
-     * 2. 찜 100개 → WISHLIST_FULL (1.3)
-     * 3. 상품 카탈로그 조회 (1.4) → 장애면 PRODUCT_CATALOG_UNAVAILABLE (1.5)
-     * 4. 없는 상품 → PRODUCT_NOT_FOUND (1.6)
-     * 5. 찜 저장 (1.7) → 응답 (1.8)
+     * 1. 이미 찜한 상품 → 기존 찜 반환 (1.1)
+     * 2. 찜 100개 → WISHLIST_FULL (1.2)
+     * 3. 상품 카탈로그 조회 (1.3) → 장애면 PRODUCT_CATALOG_UNAVAILABLE (1.4)
+     * 4. 없는 상품 → PRODUCT_NOT_FOUND (1.5)
+     * 5. 찜 저장 (1.6) → 응답 (1.7)
      */
     fun add(memberId: Long, productId: Long): AddWishResult {
         wishRepository.findByMemberIdAndProductId(memberId, productId)
@@ -45,15 +45,15 @@ class WishlistService(
         return try {
             AddWishResult.created(wishRepository.save(Wish(memberId, productId, clock.instant())))
         } catch (e: DataIntegrityViolationException) {
-            // 같은 상품을 동시에 담은 요청 중 늦은 쪽 (1.9)
+            // 같은 상품을 동시에 담은 요청 중 늦은 쪽 (1.8)
             AddWishResult.existing(wishRepository.findByMemberIdAndProductId(memberId, productId)!!)
         }
     }
 
     /**
-     * 상품을 찜 목록에서 뺍니다. 상품 카탈로그는 조회하지 않습니다 (2.5).
-     * 1. 찜 삭제 — 없으면 0건이고 그대로 성공 (2.2, 2.3)
-     * 2. 내용 없이 응답 (2.4)
+     * 상품을 찜 목록에서 뺍니다. 상품 카탈로그는 조회하지 않습니다 (2.4).
+     * 1. 찜 삭제 — 없으면 0건이고 그대로 성공 (2.1, 2.2)
+     * 2. 내용 없이 응답 (2.3)
      */
     fun remove(memberId: Long, productId: Long) {
         wishRepository.deleteByMemberIdAndProductId(memberId, productId)
@@ -61,10 +61,10 @@ class WishlistService(
 
     /**
      * 찜 목록을 보여 줍니다.
-     * 1. 회원의 찜을 최근 담은 순으로 읽음 (3.1, 3.6)
-     * 2. 비어 있지 않으면 상품 카탈로그 조회 (3.2) → 장애면 PRODUCT_CATALOG_UNAVAILABLE (3.3)
-     * 3. 카탈로그에 없는 상품은 판매 종료 (3.4)
-     * 4. 응답 (3.5)
+     * 1. 회원의 찜을 최근 담은 순으로 읽음 (3.5)
+     * 2. 비어 있지 않으면 상품 카탈로그 조회 (3.1) → 장애면 PRODUCT_CATALOG_UNAVAILABLE (3.2)
+     * 3. 카탈로그에 없는 상품은 판매 종료 (3.3)
+     * 4. 응답 (3.4)
      */
     fun list(memberId: Long): List<WishView> {
         val wishes = wishRepository.findAllByMemberIdOrderByCreatedAtDescIdDesc(memberId)
@@ -92,7 +92,7 @@ class WishlistService(
 
 찜의 저장, 삭제, 회원별 조회입니다.
 
-**역할:** Repository — 프로젝트 관례(Spring Data JPA)대로. 같은 상품 한 번(1.9)을 유니크 제약으로 지킵니다
+**역할:** Repository — 프로젝트 관례(Spring Data JPA)대로. 같은 상품 한 번(1.8)을 유니크 제약으로 지킵니다
 
 ```kotlin
 interface WishRepository : JpaRepository<Wish, Long> {
@@ -109,4 +109,4 @@ interface WishRepository : JpaRepository<Wish, Long> {
 ```
 
 **구현 책임:**
-- 모든 조회 · 삭제 조건에 `memberId`를 넣어 본인 찜만 다룸 (3.6)
+- 모든 조회 · 삭제 조건에 `memberId`를 넣어 본인 찜만 다룸 (3.5)

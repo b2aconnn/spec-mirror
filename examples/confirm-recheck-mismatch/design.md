@@ -102,12 +102,12 @@ END FUNCTION
 
 1. **대조 불일치 갈래 추가**: `reconciled.status == FAILED`이고 `reconciled.failCode == "PG_RESPONSE_MISMATCH"`이면 `PaymentException(PaymentErrorCode.PG_RESPONSE_MISMATCH)`를 던진다. 메시지는 에러 코드의 표준 메시지를 쓴다
 2. **분기 순서**: 갈래는 성공(`DONE`) → 대조 불일치 → PG 실패 확정 → 미확정 순서로 둔다
-3. **주석**: 새 갈래 위에 `// R6-21` 을 단다 (order 6.21 의 갈래)
+3. **주석**: 새 갈래 위에 `// R6-19` 를 단다 (order 6.19 의 갈래)
 
 ~~~kotlin
 return when {
     reconciled.status == PaymentStatus.DONE -> reconciled
-    // R6-21
+    // R6-19
     reconciled.status == PaymentStatus.FAILED && reconciled.failCode == "PG_RESPONSE_MISMATCH" ->
         throw PaymentException(PaymentErrorCode.PG_RESPONSE_MISMATCH)
     reconciled.status == PaymentStatus.FAILED -> throw PaymentException(
@@ -169,10 +169,10 @@ END FOR
 **Testing Approach:** 고치기 전 코드에서 기존 시나리오 테스트와 Property 테스트를 먼저 실행해 통과를 확인하고(현재 동작 기록), 고친 뒤 다시 실행합니다. Property 테스트는 PG 승인 결과(승인 · 거절 · 미도달 · 결과 불명 · 예상 못한 오류)와 조회 결과(승인 일치 · 실패 확정 · 미확정 · 조회 실패)의 조합을 무작위로 만들고, 버그 조건 조합은 뺍니다.
 
 **Test Cases:**
-1. **승인 응답 불일치 보존**: 승인 응답에서 금액 불일치 → `502` 그대로 (기존 `R6-18`)
-2. **즉시 조회 일치 보존**: `200` 그대로 (기존 `R6-21a`)
-3. **즉시 조회 실패 확정 보존**: `400 PG_REJECTED`, 실패 사유 메시지 그대로 (기존 `R6-21b`)
-4. **미확정 보존**: `202` 그대로 (기존 `R6-22`)
+1. **승인 응답 불일치 보존**: 승인 응답에서 금액 불일치 → `502` 그대로 (기존 `R6-16`)
+2. **즉시 조회 일치 보존**: `200` 그대로 (기존 `R6-19a`)
+3. **즉시 조회 실패 확정 보존**: `400 PG_REJECTED`, 실패 사유 메시지 그대로 (기존 `R6-19b`)
+4. **미확정 보존**: `202` 그대로 (기존 `R6-20`)
 5. **대사 배치 보존**: 불일치 결제 + 정상 결제를 함께 대사 → 불일치는 결제 실패, 정상은 승인 완료 (기존 `R7-2`)
 
 ### 테스트 이름
@@ -181,10 +181,10 @@ END FOR
 
 | bugfix 항목 | 테스트 | 종류 | 위치 |
 |---|---|---|---|
-| 2.1 | `R6-21c 결제사에 다시 조회한 승인 내용이 주문과 다르면 그 결제는 취소되고 실패한다` (신규) | 통합 | `PaymentConfirmIntegrationTest` |
-| 2.1, 2.2 | `R6-21d 결제사에 다시 조회한 승인 내용이 주문과 다르면 결제를 취소했다고 안내받는다` (신규) | E2E | `OrderPaymentE2ETest` |
-| 3.1 | `R6-18 결제사가 주문과 다른 내용으로 승인하면 그 결제는 취소되고 실패한다` (기존) | 통합 | `PaymentConfirmIntegrationTest` |
-| 3.2, 3.3 | `R6-21a`, `R6-21b` (기존) | 통합 | `PaymentConfirmIntegrationTest` |
-| 3.4 | `R6-22` (기존) | 통합 | `PaymentConfirmIntegrationTest` |
+| 2.1 | `R6-19c 결제사에 다시 조회한 승인 내용이 주문과 다르면 그 결제는 취소되고 실패한다` (신규) | 통합 | `PaymentConfirmIntegrationTest` |
+| 2.1, 2.2 | `R6-19d 결제사에 다시 조회한 승인 내용이 주문과 다르면 결제를 취소했다고 안내받는다` (신규) | E2E | `OrderPaymentE2ETest` |
+| 3.1 | `R6-16 결제사가 주문과 다른 내용으로 승인하면 그 결제는 취소되고 실패한다` (기존) | 통합 | `PaymentConfirmIntegrationTest` |
+| 3.2, 3.3 | `R6-19a`, `R6-19b` (기존) | 통합 | `PaymentConfirmIntegrationTest` |
+| 3.4 | `R6-20` (기존) | 통합 | `PaymentConfirmIntegrationTest` |
 | 3.5 | `R7-2` (기존) | 통합 | `OrderPaymentResultIntegrationTest` |
 | Property 1 ~ 3 | `ConfirmRecheckMismatchPropertyTest` (신규, 클래스 주석에 `confirm-recheck-mismatch`) | `src/test/kotlin/.../payment/` |

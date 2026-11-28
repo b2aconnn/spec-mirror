@@ -17,24 +17,24 @@
     - PG 승인 일시가 없으면 현재 시각 기록 (기존 AC-APV-05)
     - 금액 불일치 WARN 로그
   - 상품 카탈로그 연동 규격(API, 타임아웃) 확정
-  - _Requirements: 1.2, 2.3, 6.1, 6.5, 6.17, 6.18_
+  - _Requirements: 1.V1, 2.2, 6.3, 6.15, 6.16_
 
 - [ ] 1. 프로젝트 기본 설정 및 공통 컴포넌트
   - `build.gradle.kts`에 ULID 라이브러리 추가
   - `application.yml`에 상품 카탈로그·만료 배치 설정 추가
   - `OrderErrorCode`, `OrderException`, `OrderExceptionHandler` 작성
   - `PaymentErrorCode.ORDER_NOT_PAYABLE` 추가
-  - _Requirements: 1.2, 1.3, 1.4, 1.6, 1.7, 1.8, 1.10, 2.1, 2.5, 3.2, 4.2, 5.4, 6.9_
+  - _Requirements: 1.V1, 1.V2, 1.V3, 1.2, 1.3, 1.4, 1.6, 2.V1, 2.4, 3.1, 4.V1, 5.3, 6.7_
 
 - [ ] 2. 테스트 지원 코드 작성
   - [ ] 2.1 고정 Clock 설정
     - 고정 시각 `2026-01-15T01:00:00Z`, 테스트 중 시간 이동 가능
-    - _Requirements: 2.3, 6.11, 8.2_
+    - _Requirements: 2.2, 6.9, 8.1_
 
   - [ ] 2.2 FakeProductCatalog 작성
     - 테스트 기준 데이터 상품 등록 (101~105, 201~221)
     - 장애 상태 스위치, 호출 횟수 카운터
-    - _Requirements: 1.5, 1.6, 2.4, 3.5_
+    - _Requirements: 1.1, 1.2, 2.3, 3.4_
 
   - [ ] 2.3 테스트 지원 코드 작성
     - design 05 "테스트 지원 코드"의 도우미를 Glossary 영어 이름으로 작성 (`defaultOrderPlaced`, `member(n).pay`, `pg.approvesAsOrdered`, `assertRejected`, `shouldNotify` …)
@@ -46,23 +46,23 @@
   - [ ] 3.1 Order, OrderItem, OrderStatus 작성
     - 주문 금액·스냅샷 필드는 불변(`val`)
     - 상태는 조건부 UPDATE로만 변경
-    - _Requirements: 1.13, 1.17_
+    - _Requirements: 1.9, 1.13_
 
   - [ ] 3.2 OrderRepository 구현
     - 주문번호 / 회원+주문번호 / 회원+키 조회, 회원별 내역 조회
     - 주문 상태 조건부 UPDATE, 중복 방지 키 떼어내기
     - 만료 대상 조회
-    - _Requirements: 2.2, 2.3, 3.2, 4.4, 8.2_
+    - _Requirements: 2.1, 2.2, 3.1, 4.2, 8.1_
 
   - [ ] 3.3 Payment, PaymentRepository 변경
     - `Payment.forOrder()` 팩토리 추가
     - 취소용 `failReady`, 만료용 `failReadyExpired` 추가
     - `markFailed`가 변경된 행 수를 반환하도록 변경
-    - _Requirements: 1.13, 5.6, 8.3_
+    - _Requirements: 1.9, 5.5, 8.2_
 
   - [ ] 3.4 DDL 반영
     - README.md에 `orders`, `order_items` 테이블 추가
-    - _Requirements: 2.7, 2.8_
+    - _Requirements: 2.6, 2.7_
 
 - [ ] 4. Checkpoint - 기본 구조 확인
   - 애플리케이션 기동 및 테이블 생성 확인
@@ -71,7 +71,7 @@
 - [ ] 5. 상품 카탈로그 연동 구현
   - [ ] 5.1 ProductCatalog 인터페이스 및 HttpProductCatalog 구현
     - 연결 실패, 타임아웃, 5XX, 파싱 불가 → `ProductCatalogUnavailableException`
-    - _Requirements: 1.5, 1.6_
+    - _Requirements: 1.1, 1.2_
 
   - [ ]* 5.2 단위 테스트: HttpProductCatalog
     - 정상 응답, 일부 상품 없음, 5XX, 타임아웃
@@ -82,70 +82,70 @@
     - 통합: 상품 카탈로그 장애, 주문·항목·결제 함께 생성, 결제사 요청 없음, 가격 변경 후 금액 불변
     - E2E: 정상 접수와 응답 내용, 상품 개수(0 · 1 · 20 · 21개) · 수량(0 · 1 · 99 · 100개) · 중복 상품, 요청 금액 무시
     - E2E: 에러 응답 `INVALID_ORDER_ITEM_COUNT` · `INVALID_ORDER_QUANTITY` · `DUPLICATED_ORDER_ITEM` · `PRODUCT_CATALOG_UNAVAILABLE` · `PRODUCT_NOT_FOUND` · `PRODUCT_NOT_ON_SALE` · `ORDER_AMOUNT_LIMIT_EXCEEDED`
-    - _Requirements: 1.1 ~ 1.17_
+    - _Requirements: 1.V1 ~ 1.V3, 1.1 ~ 1.13_
 
   - [ ] 6.2 요청 검증 구현 (PlaceOrderRequest, OrderController, OrderRequestValidationHandler)
     - 상품 개수 `@NotEmpty` · `@Size`, 수량 `@Min` · `@Max`, 중복 상품 `@UniqueProductIds`
     - 중복 주문 방지 키 `@NotNull` · `@Pattern`
     - 여러 위반이면 상품 개수 → 수량 → 중복 상품 → 키 순서상 앞선 하나만 응답
-    - _Requirements: 1.2, 1.3, 1.4, 2.1_
+    - _Requirements: 1.V1, 1.V2, 1.V3, 2.V1_
 
   - [ ] 6.3 OrderLines, OrderDraft 구현
     - 없는 상품 → 판매 중지 → 금액 계산 → 한도 확인
     - 주문번호(`ORD_` + ULID), 주문명, 결제 기한(+30분)
-    - _Requirements: 1.7, 1.8, 1.9, 1.10, 1.11, 1.12_
+    - _Requirements: 1.3, 1.4, 1.5, 1.6, 1.7, 1.8_
 
   - [ ] 6.4 OrderWriter, OrderPlaceService, OrderController 구현
     - 주문 + 주문 항목 + 결제를 한 트랜잭션에서 저장
     - 상품 카탈로그는 트랜잭션 밖에서 호출
-    - _Requirements: 1.1, 1.5, 1.6, 1.13, 1.14, 1.16_
+    - _Requirements: 1.1, 1.2, 1.9, 1.10, 1.12_
 
   - [ ]* 6.5 Property 테스트: 주문 상품 개수 / 수량 / 중복 상품
     - **Property 1: 주문 상품 개수 제한**
     - **Property 2: 상품별 수량 제한**
     - **Property 3: 중복 상품 거절**
-    - **Validates: Requirements 1.2, 1.3, 1.4**
+    - **Validates: Requirements 1.V1, 1.V2, 1.V3**
 
   - [ ]* 6.6 Property 테스트: 주문 금액은 서버 계산값
     - **Property 4: 주문 금액은 서버 계산값**
-    - **Validates: Requirements 1.9, 1.13, 1.15**
+    - **Validates: Requirements 1.5, 1.9, 1.11**
 
   - [ ]* 6.7 Property 테스트: 주문명 형식
     - **Property 5: 주문명 형식**
-    - **Validates: Requirements 1.12**
+    - **Validates: Requirements 1.8**
 
   - [ ]* 6.8 Property 테스트: 접수된 주문의 불변성
     - **Property 6: 접수된 주문의 불변성**
-    - **Validates: Requirements 1.17, 3.5**
+    - **Validates: Requirements 1.13, 3.4**
 
 - [ ] 7. 중복 주문 방지 구현
   - [ ] 7.1 테스트 작성: OrderFingerprintTest, OrderIdempotencyIntegrationTest, OrderE2ETest
     - 유닛: 주문 내용이 같은지는 상품 · 수량 구성으로만 판단 (항목 순서 무관)
     - 통합: 같은 내용 재요청 → 처음 주문 (카탈로그 조회 없음), 다른 내용 → 거절, 24시간 경과 후 재사용(23시간 59분 59초 / 24시간 정각), 다른 회원 같은 키, 동시 요청
     - E2E: 키 없음 / 형식 오류, 에러 응답 `INVALID_IDEMPOTENCY_KEY` · `IDEMPOTENCY_KEY_REUSED`
-    - _Requirements: 2.1 ~ 2.8_
+    - _Requirements: 2.V1, 2.1 ~ 2.7_
 
   - [ ] 7.2 OrderFingerprint, OrderIdempotencyService 구현
     - 주문 내용 지문 (항목 순서 무관)
     - 기존 주문 확인, 24시간 경과 키 떼어내기
     - 동시 요청 시 유니크 제약 위반 → 먼저 접수된 주문 반환
-    - _Requirements: 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8_
+    - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7_
 
   - [ ]* 7.3 Property 테스트: 주문 내용 동일성
     - **Property 8: 주문 내용 동일성**
-    - **Validates: Requirements 2.4, 2.6**
+    - **Validates: Requirements 2.3, 2.5**
 
   - [ ]* 7.4 Property 테스트: 다른 내용의 키 재사용 거절
     - **Property 9: 다른 내용의 키 재사용 거절**
-    - **Validates: Requirements 2.5**
+    - **Validates: Requirements 2.4**
 
   - [ ]* 7.5 Property 테스트: 키는 회원별
     - **Property 10: 키는 회원별**
-    - **Validates: Requirements 2.7**
+    - **Validates: Requirements 2.6**
 
   - [ ]* 7.6 Property 테스트: 동시 주문은 하나만 접수
     - **Property 11: 동시 주문은 하나만 접수**
-    - **Validates: Requirements 2.8**
+    - **Validates: Requirements 2.7**
 
 - [ ] 8. Checkpoint - 주문 접수 확인
   - 주문 접수·중복 방지 테스트(유닛 · 통합 · E2E) 통과 확인
@@ -171,31 +171,31 @@
 
 - [ ] 10. 주문 결제 승인 변경
   - [ ] 10.1 기존 결제 테스트 이관
-    - `AC-CNF-*`, `AC-APV-*` → 6.3 ~ 6.25는 `PaymentConfirmIntegrationTest`, 6.1 · 6.2는 `OrderPaymentE2ETest`로 옮김
+    - `AC-CNF-*`, `AC-APV-*` → 6.1 ~ 6.23은 `PaymentConfirmIntegrationTest`, 6.V1은 `OrderPaymentE2ETest`로 옮김
     - 이름을 `R6-N <상황>이면 <결과>다`로 바꾸고 본문을 given / when / then으로 나눔
     - 셋업을 결제 준비 대신 주문 접수로 변경
     - `AC-PRE-*` 삭제
     - 메시지까지 검증하도록 보강
-    - _Requirements: 6.1 ~ 6.25_
+    - _Requirements: 6.V1, 6.1 ~ 6.23_
 
   - [ ] 10.2 신규 테스트 작성: PaymentConfirmIntegrationTest, OrderPaymentE2ETest
     - 통합: 취소·만료된 주문은 결제할 수 없음, 승인 완료·실패 후 주문 상태, 결제 기한(1초 전 / 정각 / 1초 후)
     - E2E: 결제 준비 기능 없음, 에러 응답 `ORDER_NOT_PAYABLE` 외 결제 에러 코드마다 대표 시나리오 (design 05 "에러 ↔ 응답 테스트")
-    - _Requirements: 6.9, 6.10, 6.17, 6.18, 6.19, 6.26_
+    - _Requirements: 6.7, 6.8, 6.15, 6.16, 6.17, 6.24_
 
   - [ ] 10.3 PaymentStateService, PaymentController 변경
     - 결제 실패 분기를 `ORDER_NOT_PAYABLE` / `ALREADY_FAILED`로 분리
     - 결제 준비 API와 `prepare` 메서드 제거
     - 분기마다 `// R6-N` 주석
-    - _Requirements: 6.1 ~ 6.26_
+    - _Requirements: 6.V1, 6.1 ~ 6.24_
 
   - [ ]* 10.4 Property 테스트: PG 승인은 한 번만
     - **Property 13: PG 승인은 한 번만**
-    - **Validates: Requirements 6.25**
+    - **Validates: Requirements 6.23**
 
   - [ ]* 10.5 Property 테스트: 결과 불명은 실패로 단정하지 않음
     - **Property 14: 결과 불명은 실패로 단정하지 않음**
-    - **Validates: Requirements 6.24, 7.4**
+    - **Validates: Requirements 6.22, 7.4**
 
 - [ ] 11. Checkpoint - 결제 연동 확인
   - 결제 승인·결과 반영 테스트 통과 확인
@@ -206,33 +206,33 @@
   - [ ] 12.1 테스트 작성: OrderQueryIntegrationTest, OrderE2ETest (주문 조회)
     - 통합: 다른 회원 주문은 볼 수 없음, 주문·결제 정보 함께, 결제 확인 중이면 결제 대기로 보임, 주문 시점 상품명·단가 (조회 중 카탈로그 조회 없음)
     - E2E: 본인 주문 조회, 에러 응답 `ORDER_NOT_FOUND`
-    - _Requirements: 3.1 ~ 3.5_
+    - _Requirements: 3.1 ~ 3.4_
 
   - [ ] 12.2 테스트 작성: OrderQueryIntegrationTest, OrderE2ETest (주문 내역)
     - 통합: 기본 20건 / 최대 50건, 최근순, 다음 페이지 여부, 본인 주문만
     - E2E: 주문 내역 보기, 페이지 번호(-1 · 0) · 크기(0 · 1), 에러 응답 `INVALID_PAGE_REQUEST`
-    - _Requirements: 4.1 ~ 4.5_
+    - _Requirements: 4.V1, 4.1 ~ 4.3_
 
   - [ ] 12.3 OrderQueryService, OrderController 구현
-    - _Requirements: 3.1 ~ 3.5, 4.1 ~ 4.5_
+    - _Requirements: 3.1 ~ 3.4, 4.V1, 4.1 ~ 4.3_
 
   - [ ]* 12.4 Property 테스트: 본인 주문만 접근
     - **Property 12: 본인 주문만 접근**
-    - **Validates: Requirements 3.2, 4.5, 5.2**
+    - **Validates: Requirements 3.1, 4.3, 5.1**
 
 - [ ] 13. 결제 전 주문 취소 구현
   - [ ] 13.1 테스트 작성: OrderCancelIntegrationTest, OrderE2ETest (주문 취소)
     - 통합: 다른 회원 주문, 이미 취소된 주문, 취소할 수 없는 상태, 결제 진행 중 취소 불가, 취소하면 결제도 실패, 취소와 승인 동시, 결제사 요청 없음
     - E2E: 정상 취소와 응답 내용, 에러 응답 `ORDER_NOT_CANCELABLE`
-    - _Requirements: 5.1 ~ 5.9_
+    - _Requirements: 5.1 ~ 5.8_
 
   - [ ] 13.2 OrderCancelService, OrderController 구현
     - 결제 → 주문 순서로 한 트랜잭션에서 변경
-    - _Requirements: 5.1 ~ 5.9_
+    - _Requirements: 5.1 ~ 5.8_
 
   - [ ]* 13.3 Property 테스트: 접수·취소는 PG를 호출하지 않음
     - **Property 7: 접수·취소는 PG를 호출하지 않음**
-    - **Validates: Requirements 1.16, 5.9**
+    - **Validates: Requirements 1.12, 5.8**
 
 - [ ] 14. 결제 기한 만료 구현
   - [ ] 14.1 테스트 작성: OrderExpirationIntegrationTest
@@ -240,19 +240,19 @@
     - 주문 기한 만료 + 결제 실패(`ORDER_EXPIRED`)
     - 만료 직전 승인 시작 → 건너뜀, 결제 진행 중 → 만료 안 함
     - 한 건 실패해도 나머지 처리, 동시 실행 시 한 번만 만료
-    - _Requirements: 8.1 ~ 8.7_
+    - _Requirements: 8.1 ~ 8.6_
 
   - [ ] 14.2 OrderExpirationScheduler, OrderExpirer 구현
     - 1분마다 실행, 주문별 트랜잭션
-    - _Requirements: 8.1 ~ 8.7_
+    - _Requirements: 8.1 ~ 8.6_
 
   - [ ]* 14.3 Property 테스트: 만료 대상 선정
     - **Property 17: 만료 대상 선정**
-    - **Validates: Requirements 8.2, 8.6**
+    - **Validates: Requirements 8.1, 8.5**
 
   - [ ]* 14.4 Property 테스트: 만료는 한 번만
     - **Property 18: 만료는 한 번만**
-    - **Validates: Requirements 8.7**
+    - **Validates: Requirements 8.6**
 
 - [ ] 15. 주문·결제 상태 일관성 검증
   - [ ] 15.1 테스트 작성: OrderPaymentConsistencyIntegrationTest
@@ -265,7 +265,7 @@
 
   - [ ]* 15.2 Property 테스트: 승인·취소·만료는 하나만 반영
     - **Property 16: 승인·취소·만료는 하나만 반영**
-    - **Validates: Requirements 5.7, 6.13, 8.4, 9.3**
+    - **Validates: Requirements 5.6, 6.11, 8.3, 9.3**
 
   - [ ]* 15.3 Property 테스트: 주문·결제 상태 짝
     - **Property 19: 주문·결제 상태 짝**
@@ -287,7 +287,7 @@
 
 - **테스트 우선**: 각 기능은 테스트를 먼저 작성해 실패를 확인한 뒤 구현합니다
 - **테스트 종류**: 도메인(`OrderLines`, `OrderDraft`, `OrderFingerprint`)은 유닛, Application Service는 통합, Controller는 E2E입니다. 유닛 · 통합은 거절을 예외로, E2E는 응답 코드까지 확인합니다
-- **테스트 형식**: BDD 시나리오(given / when / then)이고 이름은 `` `R{N}-{M} <상황>이면 <결과>다` `` 입니다. 결과가 다르면 `R1-2a`, `R1-2b`로 나누고, 결과가 같은 경계값은 파라미터 테스트의 예시로 묶습니다
+- **테스트 형식**: BDD 시나리오(given / when / then)이고 이름은 `` `R{N}-{M} <상황>이면 <결과>다` `` 입니다. 결과가 다르면 `R1-V1a`, `R1-V1b`로 나누고, 결과가 같은 경계값은 파라미터 테스트의 예시로 묶습니다
 - **Property 테스트**: `*` 표시된 태스크는 선택적입니다. 시나리오 테스트가 대표 사례를 이미 검증하며, Property 테스트는 무작위 입력으로 범위를 넓힙니다
 - **테스트 환경**: 통합 · E2E는 H2(MySQL 모드) + `FakePgClient` + `FakeProductCatalog` + 고정 `Clock`, 유닛은 도메인 객체만
 - **기존 기술 테스트**: `TossPaymentsClientTest`, `PaymentDomainTest`, `PaymentConfigTest`, `PaymentReconcilerTest`는 기존 이름을 유지합니다

@@ -3,11 +3,11 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { readText, rel, normalizeTitle } from './util.mjs'
-import { refExists } from './refs.mjs'
+import { refExists, critKey } from './refs.mjs'
 import { checkSpec } from './spec.mjs'
 import { FLOW, RULES } from './requirements.mjs'
 
-const COMMENT_RE = /(\/\/|#|--|\/\*|\*|<!--|;)\s*[RB]\d+-\d+/
+const COMMENT_RE = /(\/\/|#|--|\/\*|\*|<!--|;)\s*[RB]\d+-V?\d+/
 
 function walk(root, config, out = [], dir = root) {
   let entries
@@ -41,7 +41,7 @@ export function loadSources(root, config) {
 
 /** 파일들에서 토큰(R 또는 B)을 찾는다. → [{ n, k, suffix, where, isTest, isComment, file, line }] */
 function findTokens(sources, letter, filter = () => true) {
-  const re = new RegExp(`\\b${letter}(\\d+)-(\\d+)([a-z])?\\b`, 'g')
+  const re = new RegExp(`\\b${letter}(\\d+)-(V?\\d+)([a-z])?\\b`, 'g')
   const out = []
   for (const s of sources) {
     if (!filter(s)) continue
@@ -49,7 +49,7 @@ function findTokens(sources, letter, filter = () => true) {
       re.lastIndex = 0
       let m
       while ((m = re.exec(line))) {
-        out.push({ n: Number(m[1]), k: Number(m[2]), suffix: m[3] || '', where: `${s.relPath}:${i + 1}`, isTest: s.isTest, isComment: COMMENT_RE.test(line), file: s.relPath, line: i + 1 })
+        out.push({ n: Number(m[1]), k: critKey(m[2]), suffix: m[3] || '', where: `${s.relPath}:${i + 1}`, isTest: s.isTest, isComment: COMMENT_RE.test(line), file: s.relPath, line: i + 1 })
       }
     })
   }
@@ -76,11 +76,11 @@ export function traceFeature(root, config, name, sources = loadSources(root, con
     if (!t.isComment) continue
     if (!known) { orphans.push({ kind: 'code', id: `R${t.n}-${t.k}`, where: t.where }); continue }
     hit(key).code.push(t.where)
-    const crit = req.requirements[t.n - 1].criteria.find((c) => c.number === t.k)
+    const crit = req.requirements[t.n - 1].criteria.find((c) => String(c.number) === String(t.k))
     if (crit.group !== FLOW) continue
     const fk = `${t.file}#${t.n}`
     const prev = flowSeen.get(fk)
-    if (prev !== undefined && t.k < prev) orderIssues.push({ where: t.where, message: `R${t.n}-${t.k} 가 R${t.n}-${prev} 보다 아래에 있습니다. 처리 흐름 순서와 다릅니다.` })
+    if (prev !== undefined && t.k < prev) orderIssues.push({ where: t.where, message: `R${t.n}-${t.k} 가 R${t.n}-${prev} 보다 아래에 있습니다. 비즈니스 흐름 순서와 다릅니다.` })
     flowSeen.set(fk, Math.max(prev ?? 0, t.k))
   }
 

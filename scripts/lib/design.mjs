@@ -3,7 +3,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { readText, maskFences, h2List, rel, normalizeTitle, words } from './util.mjs'
-import { expandRefs, refExists } from './refs.mjs'
+import { expandRefs, refExists, critKey } from './refs.mjs'
 
 const LAYER_TABLE = /^#{3,4} (\d+\.\s*)?기준 ↔ 테스트( 계층)?\s*$/
 
@@ -72,8 +72,8 @@ export function parseDesign(dir) {
       let m
       if ((m = line.match(/^## (.+?)\s*$/))) { section = m[1]; pre = null; return }
       if (section !== 'Property-Based Testing Analysis') return
-      if ((m = line.match(/^(\d+)\.(\d+)\s+(.+?)\s*$/))) {
-        pre = { n: Number(m[1]), m: Number(m[2]), title: m[3], line: i + 1, thoughts: false, classification: null, strategy: false }
+      if ((m = line.match(/^(\d+)\.(V?\d+)\s+(.+?)\s*$/))) {
+        pre = { n: Number(m[1]), m: critKey(m[2]), title: m[3], line: i + 1, thoughts: false, classification: null, strategy: false }
         out.prework.push(pre)
         return
       }
@@ -215,7 +215,7 @@ export function checkDesign(dir, req, root, report, { draft = false } = {}) {
     if (!p.thoughts || !p.classification || !p.strategy) report.error('DES007', fp, p.line, `Prework ${id}: Thoughts / Classification / Test Strategy 세 줄이 모두 있어야 합니다.`)
     if (p.classification && !/^(PROPERTY|EXAMPLE|EDGE_CASE)$/.test(p.classification)) report.error('DES007', fp, p.line, `Prework ${id}: Classification 은 PROPERTY / EXAMPLE / EDGE_CASE 중 하나입니다. (실제: ${p.classification})`)
     if (!req) continue
-    const c = req.requirements.find((x) => x.number === p.n)?.criteria.find((x) => x.number === p.m)
+    const c = req.requirements.find((x) => x.number === p.n)?.criteria.find((x) => String(x.number) === String(p.m))
     if (!c) report.error('DES010', fp, p.line, `Prework ${id}: requirements 에 없는 기준입니다.`)
     else if (c.rule && !titleMatches(c.rule, p.title)) report.warn('DES008', fp, p.line, `Prework ${id}: 제목이 기준 문장과 다릅니다. 기준: "${normalizeTitle(c.rule)}"`)
   }

@@ -130,8 +130,8 @@ Convention docs are found in two ways (both are read):
 
 **When the convention conflicts with spec-mirror**, only the three things that link spec and code stay spec-mirror's; everything else follows the convention.
 
-- Test names such as `R6-17 결제사가 주문과 같은 내용으로 승인하면 결제가 완료된다`, with given / when / then bodies
-- Branch comments such as `// R6-17`
+- Test names such as `R6-15 결제사가 주문과 같은 내용으로 승인하면 결제가 완료된다`, with given / when / then bodies
+- Branch comments such as `// R6-15`
 - Error messages matching the requirements word for word
 
 **When something differs from the convention**
@@ -146,13 +146,14 @@ Example: [examples/convention/](examples/convention/) (Spring backend, 3 layer +
 - **You approve every stage.** Claude never moves on by itself, and later-stage documents are locked until the earlier stage is approved.
 - **The format is checked automatically** on every save, and Claude fixes errors right away.
 - **A separate reviewer agent** reads each stage independently. Its findings, and what was done with them, are shown when Claude asks for approval.
-- **Each step in a requirement's flow is color-coded**: 🟢 business flow (request · action · response), 🟠 validation, 🟣 external request. The legend sits right under the requirements heading, so you can read the business flow first by following 🟢, then the validations by following 🟠. The classification follows Cockburn's use-case step kinds.
+- **Acceptance criteria come in three groups.** `##### 요청` (request) holds the requirement's one-line responsibility and its request validations (`V1`, `V2` …: checks you can make from the request alone, such as required values and ranges). `##### 비즈니스 흐름` (business flow) lists, in execution order, what the code does after the request passes: checks that need stored data, state, time or external results, then changes and responses. `##### 항상 지켜야 할 규칙` lists invariants.
+- **Each business flow step is color-coded**: 🟢 action · response, 🟠 validation, 🟣 external request. The legend sits right under the requirements heading, so you can read what the feature does by following 🟢, then the business checks by following 🟠. The classification follows Cockburn's use-case step kinds.
 - **Existing terms come first.** Before writing requirements, Claude checks the convention's terms first, then other specs' glossaries and the code's entity and enum names, and keeps the same name for the same concept. If the code has `User`, the new spec says user (User), not member (Member). Terms use the business language people actually use, not developer words.
 - **Code names follow the domain terms.** Glossary English names become class and variable names. The checker reports glossary terms missing from design's term ↔ code table and glossary state values missing from the code. Other naming style comes from your conventions.
 - **Architecture follows your conventions.** 3 layer or DDD, design and code follow your conventions. If there are none, Claude recommends a structure that fits the project's size ([Following your team's conventions](#following-your-teams-conventions)).
 - **Requirements are written in natural Korean by default** (`# 요구사항`, `## 개요`, `**사용자 이야기:**` …). The English frame (`# Requirements Document`, `## Introduction`, `**User Story:** As a …`) is still accepted, so existing documents keep passing the checks.
-- **Spec and code are linked by number.** Each criterion links to test scenarios (`R1-2 …`) and one code branch (`// R1-2`). `/spec-mirror:sync` finds the gaps.
-- **Tests are BDD scenarios.** Names read as "<situation> then <outcome>" sentences in domain language (e.g. `R6-17 결제사가 주문과 같은 내용으로 승인하면 결제가 완료된다`), bodies are given / when / then. Tests state the policy, not observed details like status codes; those checks live in test support code. Boundary values with the same outcome are examples of one scenario. Only test names and given / when / then comments are Korean; methods, variables and test support code use the glossary English names (unless your conventions say to use Korean identifiers).
+- **Spec and code are linked by number.** Each criterion links to test scenarios (`R1-2 …`, request validations `R1-V1 …`) and one code branch (`// R1-2`). `/spec-mirror:sync` finds the gaps.
+- **Tests are BDD scenarios.** Names read as "<situation> then <outcome>" sentences in domain language (e.g. `R6-15 결제사가 주문과 같은 내용으로 승인하면 결제가 완료된다`), bodies are given / when / then. Tests state the policy, not observed details like status codes; those checks live in test support code. Boundary values with the same outcome are examples of one scenario. Only test names and given / when / then comments are Korean; methods, variables and test support code use the glossary English names (unless your conventions say to use Korean identifiers).
 - **No criterion goes untested.** design 05 maps every criterion to the test that checks it, and every error has at least one scenario checking the response the user actually gets. Test kinds (unit, integration, E2E …) come from your conventions.
 
 ## Commands

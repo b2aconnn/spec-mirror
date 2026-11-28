@@ -3,7 +3,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { readText, maskFences, maskInlineCode, fenceBlocks, sectionLines, h2List, rel } from './util.mjs'
-import { expandRefs, refExists } from './refs.mjs'
+import { expandRefs, refExists, critKey } from './refs.mjs'
 import { labelSet, checkItems, checkLanguage, parseItem, BUGFIX_ITEM_LABELS } from './language.mjs'
 import { parseProperties, checkProperties, PROPERTY_PREAMBLE } from './design.mjs'
 import { parseTasks, waveOf } from './tasks.mjs'
@@ -47,7 +47,7 @@ export function parseSpecLink(value) {
     return { kind: 'new', feature, refs: [] }
   }
   const refs = []
-  const re = /([a-z0-9][a-z0-9-]*)\s+(\d+\.\d+(?:\s*~\s*\d+\.\d+)?(?:\s*,\s*\d+\.\d+(?:\s*~\s*\d+\.\d+)?)*)/g
+  const re = /([a-z0-9][a-z0-9-]*)\s+(\d+\.V?\d+(?:\s*~\s*\d+\.V?\d+)?(?:\s*,\s*\d+\.V?\d+(?:\s*~\s*\d+\.V?\d+)?)*)/g
   let m
   while ((m = re.exec(v))) for (const [n, k, raw] of expandRefs(m[2])) refs.push({ feature: m[1], n, m: k, raw: `${m[1]} ${raw}` })
   return refs.length ? { kind: 'refs', refs } : { kind: 'invalid', refs: [] }
@@ -174,11 +174,11 @@ export function checkBugfix(file, root, config, report, { loadFeature }) {
   for (const { line, ln } of sectionLines(doc.lines, ['Bug Analysis', 'Open Questions'])) {
     if (/^\s+- 명세\s*[:：]/.test(line)) continue
     const text = maskInlineCode(line).replace(/\d{1,3}(,\d{3})+/g, '#')
-    const re = /(?:\b([a-z][a-z0-9-]*)\s+)?(?<![\d.,#])(\d+)\.(\d+)(?![\d.,%])/g
+    const re = /(?:\b([a-z][a-z0-9-]*)\s+)?(?<![\d.,#])(\d+)\.(V?\d+)(?![\d.,%])/g
     let m
     while ((m = re.exec(text))) {
       if (m.index === 0 && /^\d+\.\d+\s/.test(text)) continue // 항목 번호 자체
-      const n = Number(m[2]); const k = Number(m[3])
+      const n = Number(m[2]); const k = critKey(m[3])
       if (m[1] && features.has(m[1])) {
         const feat = features.get(m[1])
         if (feat && !refExists(feat, n, k)) report.error('BUG017', f, ln, `참조 ${m[1]} ${n}.${k} 이(가) ${m[1]} requirements 에 없습니다.`)

@@ -15,7 +15,7 @@
 **Service Layer:**
 - 규칙 위반은 `WishlistException`에 에러 코드를 담아 던짐
 - 상품 카탈로그의 `ProductCatalogUnavailableException`을 `PRODUCT_CATALOG_UNAVAILABLE`로 바꿈
-- 동시 담기로 생긴 유니크 제약 위반은 에러가 아니라 기존 찜 응답으로 바꿈 (1.9)
+- 동시 담기로 생긴 유니크 제약 위반은 에러가 아니라 기존 찜 응답으로 바꿈 (1.8)
 
 #### 2. 에러 코드
 

@@ -6,7 +6,7 @@
 
 ### 1. Order Controller
 
-주문 API의 진입점입니다. **요청만 보고 알 수 있는 기준**(1.2 → 1.3 → 1.4, 2.1, 4.2)을 요청 DTO · 헤더 · 파라미터의 Bean Validation 어노테이션으로 확인하고, 통과한 요청만 Command로 바꿔 서비스에 넘깁니다.
+주문 API의 진입점입니다. **요청만 보고 알 수 있는 기준**(1.V1 → 1.V2 → 1.V3, 2.V1, 4.V1)을 요청 DTO · 헤더 · 파라미터의 Bean Validation 어노테이션으로 확인하고, 통과한 요청만 Command로 바꿔 서비스에 넘깁니다.
 
 **역할:** 진입점 (Controller) — 분리 조건 5. 요청 검증만 하고, 저장된 것이나 상태를 보는 확인은 하지 않습니다
 
@@ -21,14 +21,14 @@ class OrderController(
 ) {
     /**
      * 주문 접수.
-     * 1. 주문 항목 (개수 → 수량 → 중복 상품) — PlaceOrderRequest의 어노테이션 (1.2 → 1.3 → 1.4)
-     * 2. 중복 주문 방지 키 형식 — Idempotency-Key 헤더의 어노테이션 (2.1)
+     * 1. 주문 항목 (개수 → 수량 → 중복 상품) — PlaceOrderRequest의 어노테이션 (1.V1 → 1.V2 → 1.V3)
+     * 2. 중복 주문 방지 키 형식 — Idempotency-Key 헤더의 어노테이션 (2.V1)
      * 여러 위반이 겹치면 OrderRequestValidationHandler가 위 순서상 앞선 하나만 응답합니다.
      */
     @PostMapping
     fun place(
         @RequestHeader("X-Member-Id") memberId: Long,
-        // R2-1
+        // R2-V1
         @RequestHeader("Idempotency-Key", required = false)
         @NotNull(message = "INVALID_IDEMPOTENCY_KEY")
         @Pattern(regexp = "^[A-Za-z0-9_-]{1,64}$", message = "INVALID_IDEMPOTENCY_KEY")
@@ -44,11 +44,11 @@ class OrderController(
     fun getOrder(@RequestHeader("X-Member-Id") memberId: Long, @PathVariable orderId: String): OrderResponse =
         orderQueryService.getOrder(memberId, orderId)
 
-    /** 주문 내역. 페이지 번호 · 크기 확인 (4.2) */
+    /** 주문 내역. 페이지 번호 · 크기 확인 (4.V1) */
     @GetMapping
     fun getOrders(
         @RequestHeader("X-Member-Id") memberId: Long,
-        // R4-2
+        // R4-V1
         @RequestParam(defaultValue = "0") @Min(0, message = "INVALID_PAGE_REQUEST") page: Int,
         @RequestParam(defaultValue = "20") @Min(1, message = "INVALID_PAGE_REQUEST") size: Int,
     ): OrderSliceResponse = orderQueryService.getOrders(memberId, page, size)
@@ -59,7 +59,7 @@ class OrderController(
 }
 ```
 
-요청 DTO의 어노테이션은 [데이터 모델](03-data-models.md)의 Place Order Request DTO에 있습니다. 같은 상품이 여러 항목에 있는지(1.4)는 표준 어노테이션으로 나타낼 수 없어서 커스텀 제약 `@UniqueProductIds` 하나만 둡니다.
+요청 DTO의 어노테이션은 [데이터 모델](03-data-models.md)의 Place Order Request DTO에 있습니다. 같은 상품이 여러 항목에 있는지(1.V3)는 표준 어노테이션으로 나타낼 수 없어서 커스텀 제약 `@UniqueProductIds` 하나만 둡니다.
 
 ```kotlin
 @Target(AnnotationTarget.FIELD)
@@ -98,7 +98,7 @@ class OrderPlaceService(
     private val clock: Clock,
 ) {
     /**
-     * 주문을 접수합니다. 주문 항목과 키 형식은 Controller에서 확인을 마쳤습니다 (1.2 ~ 1.4, 2.1).
+     * 주문을 접수합니다. 주문 항목과 키 형식은 Controller에서 확인을 마쳤습니다 (1.V1 ~ 1.V3, 2.V1).
      * 1. 같은 키로 접수된 주문 확인 → 있으면 기존 주문 반환
      * 2. 상품 카탈로그 조회 (트랜잭션 밖)
      * 3. 상품 존재 / 판매 여부 확인, 주문 금액 계산, 한도 확인
@@ -241,7 +241,7 @@ class HttpProductCatalog(
 
 카탈로그 정보로 주문 항목과 주문 금액을 만들고, 주문번호·주문명·결제 기한을 정합니다.
 
-**역할:** Value Object(`OrderLines`) + Factory(`OrderDraft`) — 분리 조건 4. 금액 계산과 한도(1.9, 1.10), 주문 Aggregate의 처음 모습(1.11, 1.12)을 정합니다
+**역할:** Value Object(`OrderLines`) + Factory(`OrderDraft`) — 분리 조건 4. 금액 계산과 한도(1.5, 1.6), 주문 Aggregate의 처음 모습(1.7, 1.8)을 정합니다
 
 ```kotlin
 object OrderLines {
@@ -303,7 +303,7 @@ object OrderDraft {
 
 주문, 주문 항목, 결제를 한 트랜잭션에서 저장합니다. 하나라도 실패하면 아무것도 저장되지 않습니다.
 
-**역할:** Application Service (주문 접수의 일부) — 분리 조건 1. 주문 접수에서 트랜잭션이 열리는 유일한 곳입니다(1.13)
+**역할:** Application Service (주문 접수의 일부) — 분리 조건 1. 주문 접수에서 트랜잭션이 열리는 유일한 곳입니다(1.9)
 
 ```kotlin
 @Component
@@ -355,7 +355,7 @@ class OrderQueryService(
     /**
      * 본인 주문 내역을 최근 주문부터 페이지 단위로 조회합니다.
      * 페이지 크기는 기본 20건, 50건보다 크게 요청하면 50건만 보여줍니다.
-     * 페이지 번호 · 크기의 형식(4.2)은 Controller에서 확인을 마쳤습니다.
+     * 페이지 번호 · 크기의 형식(4.V1)은 Controller에서 확인을 마쳤습니다.
      */
     fun getOrders(memberId: Long, page: Int, size: Int): OrderSliceResponse {
         val pageable = PageRequest.of(page, minOf(size, MAX_PAGE_SIZE),

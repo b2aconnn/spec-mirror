@@ -5,7 +5,7 @@
 ## 이름
 
 - 상태를 바꾸는 메서드는 도메인 행위 이름입니다. 예: `cancel()`, `expire()`, `markPaid()`. `setStatus(to)`, `changeStatus(to)`를 바깥에 두지 않습니다.
-- 유스케이스 메서드는 첫 기준의 행위 이름입니다. 예: 주문 접수 → `place`, 찜하기 → `add`
+- 유스케이스 메서드는 requirements 책임의 행위 이름입니다. 예: 주문 접수 → `place`, 찜하기 → `add`
 - 기술 역할 접미사
   - 계층 · 역할: `…Controller`, `…Service`, `…Repository`, `…Adapter`, `…Scheduler`, `…Exception`, `…ErrorCode`
   - 데이터 전달: `…Request` · `…Response`(Controller), `…Command` · `…Result`(Application Service), `…Query`(조회 조건)

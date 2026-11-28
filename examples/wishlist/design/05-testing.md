@@ -22,21 +22,20 @@
 
 | 기준 | 판단 위치 | 테스트 종류 | 테스트 묶음 |
 |---|---|---|---|
-| 1.1, 1.8 | Wishlist Controller 찜하기 | E2E | `WishlistE2ETest` |
-| 1.2 ~ 1.7 | Wishlist Service `add` | 통합 | `WishlistServiceIntegrationTest` |
-| 1.9 | 유니크 제약 `(member_id, product_id)`, Wishlist Service `add` | 통합 | `WishlistServiceIntegrationTest` |
-| 2.1, 2.4 | Wishlist Controller 찜 해제 | E2E | `WishlistE2ETest` |
-| 2.2, 2.3, 2.5 | Wishlist Service `remove` | 통합 | `WishlistServiceIntegrationTest` |
-| 3.1 | Wishlist Controller 찜 목록 | E2E | `WishlistE2ETest` |
-| 3.2 ~ 3.6 | Wishlist Service `list` | 통합 | `WishlistServiceIntegrationTest` |
+| 1.7 | Wishlist Controller 찜하기 | E2E | `WishlistE2ETest` |
+| 1.1 ~ 1.6 | Wishlist Service `add` | 통합 | `WishlistServiceIntegrationTest` |
+| 1.8 | 유니크 제약 `(member_id, product_id)`, Wishlist Service `add` | 통합 | `WishlistServiceIntegrationTest` |
+| 2.3 | Wishlist Controller 찜 해제 | E2E | `WishlistE2ETest` |
+| 2.1, 2.2, 2.4 | Wishlist Service `remove` | 통합 | `WishlistServiceIntegrationTest` |
+| 3.1 ~ 3.5 | Wishlist Service `list` | 통합 | `WishlistServiceIntegrationTest` |
 
 #### 3. 에러 ↔ 응답 테스트
 
 | 에러 코드 | 응답 | 시나리오 |
 |---|---|---|
-| `WISHLIST_FULL` | `409` | `R1-3b 찜 목록이 가득 찬 회원이 상품을 담으면 100개까지 담을 수 있다고 안내받는다` |
-| `PRODUCT_CATALOG_UNAVAILABLE` | `503` | `R1-5 상품 정보를 확인할 수 없으면 잠시 후 다시 담으라고 안내받는다` |
-| `PRODUCT_NOT_FOUND` | `404` | `R1-6 없는 상품을 담으면 상품을 찾을 수 없다고 안내받는다` |
+| `WISHLIST_FULL` | `409` | `R1-2b 찜 목록이 가득 찬 회원이 상품을 담으면 100개까지 담을 수 있다고 안내받는다` |
+| `PRODUCT_CATALOG_UNAVAILABLE` | `503` | `R1-4 상품 정보를 확인할 수 없으면 잠시 후 다시 담으라고 안내받는다` |
+| `PRODUCT_NOT_FOUND` | `404` | `R1-5 없는 상품을 담으면 상품을 찾을 수 없다고 안내받는다` |
 
 #### 4. 테스트 지원 코드
 
@@ -54,7 +53,7 @@
 
 ```kotlin
 @Test
-fun `R1-3b 찜 목록에 100개가 있으면 더 담을 수 없다`() {
+fun `R1-2b 찜 목록에 100개가 있으면 더 담을 수 없다`() {
     // given 회원 3의 찜 목록에 상품 100개가 있다
     val member = member(3)
 
@@ -72,7 +71,7 @@ fun `R1-3b 찜 목록에 100개가 있으면 더 담을 수 없다`() {
 #### 5. 동시성 테스트
 
 **대상:**
-- 같은 회원이 같은 상품을 동시에 10번 담기 → 찜 1건, 모두 담김 또는 이미 담김 (1.9)
+- 같은 회원이 같은 상품을 동시에 10번 담기 → 찜 1건, 모두 담김 또는 이미 담김 (1.8)
 
 **도구:**
 - `ExecutorService` + `CountDownLatch`
@@ -102,39 +101,39 @@ fun `R1-3b 찜 목록에 100개가 있으면 더 담을 수 없다`() {
 #### 7. 주요 테스트 시나리오
 
 ```
-시나리오: R1-2 이미 찜한 상품을 다시 담으면 처음 찜이 그대로 남는다      (통합)
+시나리오: R1-1 이미 찜한 상품을 다시 담으면 처음 찜이 그대로 남는다      (통합)
   Given 회원 1이 아메리카노를 00:50에 찜했다
   When  회원 1이 아메리카노를 다시 담는다
   Then  처음 찜을 돌려받는다 (담은 일시 00:50 그대로)
   And   상품 카탈로그는 조회하지 않는다
 
-시나리오: R1-3a 찜 목록에 99개가 있으면 하나 더 담을 수 있다      (통합)
+시나리오: R1-2a 찜 목록에 99개가 있으면 하나 더 담을 수 있다      (통합)
   Given 회원 2의 찜 목록에 상품 99개가 있다
   When  회원 2가 아메리카노를 담는다
   Then  찜 목록에 아메리카노가 담긴다
 
-시나리오: R1-3b 찜 목록에 100개가 있으면 더 담을 수 없다      (통합)
+시나리오: R1-2b 찜 목록에 100개가 있으면 더 담을 수 없다      (통합)
   Given 회원 3의 찜 목록에 상품 100개가 있다
   When  회원 3이 아메리카노를 담으면
   Then  찜 목록이 가득 찼다는 이유로 거절된다
 
-시나리오: R1-6 없는 상품은 담을 수 없다      (통합)
+시나리오: R1-5 없는 상품은 담을 수 없다      (통합)
   Given 상품 카탈로그에 상품 999가 없다
   When  회원 1이 상품 999를 담으면
   Then  상품을 찾을 수 없다는 이유로 거절된다
 
-시나리오: R2-5 찜을 빼는 동안 상품 카탈로그를 보지 않는다      (통합)
+시나리오: R2-4 찜을 빼는 동안 상품 카탈로그를 보지 않는다      (통합)
   Given 회원 1이 아메리카노를 찜했고, 상품 카탈로그를 확인할 수 없다
   When  회원 1이 아메리카노를 뺀다
   Then  아메리카노는 찜 목록에 없다
   And   상품 카탈로그는 조회하지 않는다
 
-시나리오: R3-5 찜 목록은 최근에 담은 찜부터 보인다      (통합)
+시나리오: R3-4 찜 목록은 최근에 담은 찜부터 보인다      (통합)
   Given 회원 4가 아메리카노(00:57) · 상품 999(00:58) · 시즌 한정 케이크(00:59)를 찜했다
   When  회원 4가 찜 목록을 본다
   Then  시즌 한정 케이크(판매 중지) → 상품 999(판매 종료) → 아메리카노(판매 중) 순서로 보인다
 
-시나리오: R1-1 회원은 상품을 찜 목록에 담을 수 있다      (E2E)
+시나리오: R1-7 회원이 상품을 담으면 담은 찜을 돌려받는다      (E2E)
   Given 회원 1의 찜 목록이 비어 있다
   When  회원 1이 아메리카노를 담는다
   Then  아메리카노가 담겼다고 안내받는다

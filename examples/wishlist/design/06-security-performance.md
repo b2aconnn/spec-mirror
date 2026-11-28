@@ -8,7 +8,7 @@
 
 #### 1. 본인 찜만 접근
 
-- 모든 조회 · 삭제 조건에 `memberId`를 넣음 (3.6)
+- 모든 조회 · 삭제 조건에 `memberId`를 넣음 (3.5)
 - 찜 해제는 다른 회원의 찜을 지정할 방법이 없음 (경로에 회원이 없고 `X-Member-Id`로만 정함)
 
 ## Performance Optimization
