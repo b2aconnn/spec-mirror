@@ -1,13 +1,16 @@
 // Claude Code 훅
 //   pre     PreToolUse(Write|Edit|MultiEdit)  — 단계 잠금. 앞 단계 승인 전에는 다음 단계 문서를 쓰지 못한다
 //   post    PostToolUse(Write|Edit|MultiEdit) — 형식 검사. 오류가 있으면 그 자리에서 고치게 한다
-//   session SessionStart                      — 진행 중인 명세와 다음 할 일을 알린다
+//           명세 기준(R{N}-{M})과 연결된 코드를 구현 태스크 밖에서 고치면 명세부터 확인하라고 알린다
+//   session SessionStart                      — 진행 중인 명세와 다음 할 일, 완료 승인 뒤 바뀐 코드를 알린다
 
 import path from 'node:path'
 import { findProjectRoot, loadConfig, hasConfig, specDir, specType, listSpecs, SPEC_TYPES } from './config.mjs'
-import { rel } from './util.mjs'
-import { checkSpec } from './spec.mjs'
-import { gate, next, STATUS_LABEL } from './state.mjs'
+import { rel, readText, normalizeTitle } from './util.mjs'
+import { checkSpec, featureLoader } from './spec.mjs'
+import { findTokens } from './trace.mjs'
+import { refExists, critKey } from './refs.mjs'
+import { gate, next, readState, STATUS_LABEL } from './state.mjs'
 import { checkMap, MAP_FILE } from './map.mjs'
 
 async function readPayload() {
@@ -68,8 +71,14 @@ export async function preHook() {
 }
 
 export async function postHook() {
-  const c = classify(await readPayload())
-  if (!c || c.stage === 'state') return 0
+  const payload = await readPayload()
+  const c = classify(payload)
+  if (!c) {
+    const notice = codeNotice(payload)
+    if (notice) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: notice } }))
+    return 0
+  }
+  if (c.stage === 'state') return 0
   if (c.stage === 'map') {
     const { report } = checkMap(c.root, c.config)
     const errors = report.errors
@@ -109,6 +118,101 @@ export async function postHook() {
   return 0
 }
 
+const TOKEN_RE = /\bR(\d+)-(V?\d+)[a-z]?\b/g
+const tokenIds = (text) => new Set([...(text || '').matchAll(TOKEN_RE)].map((m) => `${m[1]}.${m[2]}`))
+
+/**
+ * 명세 밖 소스 파일을 고쳤을 때: 그 파일의 R{N}-{M} 주석 · 테스트 이름이 가리키는 기능 기준을 찾아,
+ * 구현 태스크 진행 중이 아니면 "동작이 바뀌었는지 판단하고, 바뀌었으면 명세부터 물어보라"는 안내를 돌려준다.
+ * 이번 편집으로 지운 번호(Edit 의 old_string 에만 있는 번호)도 함께 알린다.
+ */
+export function codeNotice(payload) {
+  const input = payload?.tool_input || {}
+  const filePath = input.file_path || input.path
+  if (!filePath) return null
+  const abs = path.resolve(payload.cwd || process.cwd(), filePath)
+  const root = findProjectRoot(path.dirname(abs))
+  if (!hasConfig(root)) return null
+  let config
+  try { config = loadConfig(root) } catch { return null }
+  const relPath = rel(root, abs)
+  if (relPath.startsWith('..') || path.isAbsolute(relPath)) return null
+  if (relPath === config.specRoot || relPath.startsWith(`${config.specRoot}/`)) return null
+  if (!config.sourceExtensions.includes(relPath.split('.').pop())) return null
+  if (relPath.split('/').some((p) => config.ignoreDirs.includes(p))) return null
+
+  let text = ''
+  try { text = readText(abs) } catch { /* 지운 파일 */ }
+  const isTest = config.testPathPatterns.some((re) => new RegExp(re).test(relPath))
+  const tokens = findTokens([{ relPath, isTest, text, lines: text.split('\n') }], 'R').filter((t) => t.isTest || t.isComment)
+  const present = tokens.map((t) => `${t.n}.${t.k}`)
+  const edits = Array.isArray(input.edits) ? input.edits : [input]
+  // 고친 자리: 새 내용 안의 번호와, 그 바로 위의 가장 가까운 번호(그 분기의 주석). Write 는 파일 전체
+  const near = new Set()
+  for (const e of edits) {
+    if (!e.new_string) continue
+    const at = text.indexOf(e.new_string)
+    if (at < 0) continue
+    const start = text.slice(0, at).split('\n').length
+    const end = start + e.new_string.split('\n').length - 1
+    tokens.filter((t) => t.line >= start && t.line <= end).forEach((t) => near.add(`${t.n}.${t.k}`))
+    const above = tokens.filter((t) => t.line < start).pop()
+    if (above) near.add(`${above.n}.${above.k}`)
+  }
+  const removed = new Set()
+  for (const e of edits) {
+    const after = tokenIds(e.new_string)
+    for (const id of tokenIds(e.old_string)) if (!after.has(id) && !present.includes(id)) removed.add(id)
+  }
+  const ids = [...new Set([...present, ...removed])]
+  if (ids.length === 0) return null
+
+  const specs = listSpecs(root, config)
+  const load = featureLoader(root, config)
+  const nexts = new Map()
+  const nx = (name) => nexts.get(name) || nexts.set(name, next(root, config, name)).get(name)
+  let links = []
+  for (const name of specs) {
+    if (specType(specDir(root, config, name)) !== 'feature') continue
+    const req = load(name)
+    if (!req) continue
+    for (const id of ids) {
+      const [n, k] = id.split('.')
+      if (!refExists(req, Number(n), critKey(k))) continue
+      const crit = req.requirements[Number(n) - 1].criteria.find((c) => String(c.number) === k)
+      links.push({ name, id: `R${n}-${k}`, removed: removed.has(id), near: near.size === 0 || near.has(id), rule: crit.rule ? normalizeTitle(crit.rule) : crit.text })
+    }
+  }
+  if (links.length === 0) return null
+  // R{N}-{M} 번호에는 기능 이름이 없어 여러 기능에 같은 번호가 있을 수 있다.
+  // 완료 승인 때 이 파일과 연결된 기능, 없으면 경로에 이름이 들어 있는 기능으로 좁힌다.
+  const candidates = [...new Set(links.map((l) => l.name))]
+  const owners = candidates.filter((f) => Object.hasOwn(readState(specDir(root, config, f)).done?.files || {}, relPath))
+  const byPath = candidates.filter((f) => relPath.split(/[/._-]/).includes(f) || relPath.includes(`/${f}/`))
+  const narrowed = owners.length ? owners : byPath
+  if (narrowed.length) links = links.filter((l) => narrowed.includes(l.name))
+  // 구현 태스크를 진행 중인 명세(연결된 기능, 또는 버그 명세)가 있으면 그 작업의 일부로 보고 알리지 않는다
+  const features = [...new Set(links.map((l) => l.name))]
+  if (features.some((f) => nx(f).action === 'implement')) return null
+  if (specs.some((n) => specType(specDir(root, config, n)) === 'bugfix' && nx(n).action === 'implement')) return null
+
+  const focus = links.filter((l) => l.removed || l.near).sort((a, b) => Number(b.removed) - Number(a.removed))
+  const others = links.length - focus.length
+  const shown = focus.slice(0, 15).map((l) => `- ${l.name} ${l.id} ${l.rule}${l.removed ? '  ← 이번 수정으로 이 번호를 지움' : ''}`)
+  if (focus.length > 15) shown.push(`- ... 외 ${focus.length - 15}개`)
+  if (others) shown.push(`(이 파일에 연결된 다른 기준 ${others}개: spec-mirror trace ${features[0]})`)
+  return [
+    `[spec-mirror] ${relPath} 은(는) 명세 기준과 연결된 코드입니다. 진행 중인 구현 태스크 밖의 수정입니다.${near.size ? ' 고친 자리의 기준:' : ''}`,
+    ...shown,
+    '',
+    '확인할 것:',
+    '1. 이번 수정이 동작(확인 · 거절 · 상태 변경 · 외부 요청 · 응답 · 메시지 · 순서)을 바꾸는지 판단합니다.',
+    '2. 바꾸지 않으면(이름 바꾸기, 정리, 포맷) 그대로 계속합니다.',
+    `3. 바꾸면 더 고치지 말고 사용자에게 알립니다. 어느 기준이 어떻게 달라지는지 말하고, 명세부터 고칠지 묻습니다(기능 변경은 /spec-mirror:spec ${features[0]}, 버그면 /spec-mirror:bugfix <버그 이름>). 명세는 사용자 승인 없이 고치지 않습니다.`,
+    '지금 /spec-mirror:sync 로 이 기능을 맞추는 중이면 이 알림은 무시합니다.',
+  ].join('\n')
+}
+
 export async function sessionHook() {
   const payload = await readPayload()
   const root = findProjectRoot(payload?.cwd || process.cwd())
@@ -118,7 +222,9 @@ export async function sessionHook() {
   const lines = []
   for (const name of listSpecs(root, config)) {
     const n = next(root, config, name)
-    if (n.action === 'sync' && n.progress && n.progress.required.done === n.progress.required.total) continue
+    if (n.action === 'done') continue
+    // 완료 승인 기록이 없는, 이미 끝난 명세는 알리지 않는다 (이 기능 전에 끝낸 명세)
+    if (n.action === 'sync' && n.done?.status === 'none' && n.progress && n.progress.required.done === n.progress.required.total) continue
     const kind = `${SPEC_TYPES[n.type]?.label || '?'}${n.mode === 'adopt' ? ' · 기존 코드' : ''}`
     const prog = n.progress ? ` · 필수 태스크 ${n.progress.required.done}/${n.progress.required.total}` : ''
     lines.push(`- ${name} (${kind})${prog}: ${n.message}`)

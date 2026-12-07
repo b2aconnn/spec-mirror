@@ -40,6 +40,7 @@ allowed-tools: Bash(node *spec-mirror.mjs* next*), Bash(node *spec-mirror.mjs* g
    | `action: approve` | 아래 5번 |
    | `action: implement` | 도입 작업(tasks)을 아래 8번으로 진행합니다 |
    | `action: sync` | `/spec-mirror:sync <기능>`을 안내합니다. 끝나면 명세 지도의 다음 기능을 안내합니다 |
+   | `action: done` | 완료 승인된 기능입니다. 명세 지도의 다음 기능을 안내합니다 |
 
 5. **승인 대기 상태일 때**
    - 이번 메시지에서 사용자가 **분명하게 승인했으면** `SM approve <기능> <단계>`를 실행합니다. 이 명령은 권한 확인을 거칩니다. 성공하면 4번으로 돌아가 다음 단계를 진행합니다. 승인한 단계가 tasks면 8번으로 바로 도입 작업을 합니다.

@@ -106,6 +106,37 @@ export function approve(root, config, name, stage, version) {
   return { ok: true, approvedAt: state[stage].approvedAt, message: `${name}: ${stage} 승인 완료` }
 }
 
+export const fileHash = (abs) => sha256(readText(abs))
+
+export const DONE_LABEL = {
+  none: '없음',
+  synced: '완료 승인됨 (명세와 코드가 맞음)',
+  drift: '완료 승인 뒤 코드가 바뀜 (sync 필요)',
+  stale: '완료 승인 뒤 명세가 바뀜 (sync 필요)',
+}
+
+/**
+ * 완료 승인 뒤의 상태. 완료 승인 때 기록한 명세 해시와 연결 파일 해시를 지금과 비교한다.
+ * none(기록 없음) · stale(명세가 바뀜) · drift(연결된 코드 · 테스트가 바뀌거나 사라짐) · synced
+ * 새로 연결된 파일은 소스 전체를 읽어야 알 수 있어 drift 명령(done.mjs)이 찾는다.
+ */
+export function doneStatus(root, dir, type, state = readState(dir)) {
+  const done = state.done
+  if (!done?.approvedAt) return { status: 'none' }
+  const base = { approvedAt: done.approvedAt, commit: done.commit || null }
+  const stages = stagesOf(type).filter((s) => (done.basedOn || {})[s] !== stageHash(dir, type, s))
+  if (stages.length) return { ...base, status: 'stale', stages }
+  const changed = []
+  const removed = []
+  for (const [file, hash] of Object.entries(done.files || {})) {
+    const abs = path.join(root, file)
+    if (!fs.existsSync(abs)) removed.push(file)
+    else if (fileHash(abs) !== hash) changed.push(file)
+  }
+  if (changed.length || removed.length) return { ...base, status: 'drift', changed, removed }
+  return { ...base, status: 'synced' }
+}
+
 /** 명세를 만든 방식: new(새로 만들거나 바꾸는 기능 · 버그) 또는 adopt(기존 코드에서 옮긴 기능) */
 export function modeOf(dir) {
   return readState(dir).mode === 'adopt' ? 'adopt' : 'new'
@@ -164,5 +195,10 @@ export function next(root, config, name) {
   }
   const t = nextTask(tasks)
   if (t) return { ...base, action: 'implement', task: { id: t.id, title: t.title }, message: `다음 태스크: ${t.id}. ${t.title}` }
-  return { ...base, action: 'sync', message: '필수 태스크를 모두 마쳤습니다. 명세 동기화로 마무리합니다.' }
+  const done = doneStatus(root, dir, type)
+  const day = done.approvedAt?.slice(0, 10)
+  if (done.status === 'synced') return { ...base, done, action: 'done', message: `완료 승인됨 (${day}). 명세와 코드가 맞습니다.` }
+  if (done.status === 'drift') return { ...base, done, action: 'sync', message: `완료 승인(${day}) 뒤 연결된 코드가 바뀌었습니다 (바뀐 파일 ${done.changed.length}개, 사라진 파일 ${done.removed.length}개). 명세 동기화로 다시 맞추고 완료 승인을 받습니다.` }
+  if (done.status === 'stale') return { ...base, done, action: 'sync', message: `완료 승인(${day}) 뒤 명세(${done.stages.join(', ')})가 바뀌었습니다. 명세 동기화로 다시 맞추고 완료 승인을 받습니다.` }
+  return { ...base, done, action: 'sync', message: '필수 태스크를 모두 마쳤습니다. 명세 동기화로 마무리하고 완료 승인을 받습니다.' }
 }

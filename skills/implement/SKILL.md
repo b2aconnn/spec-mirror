@@ -102,7 +102,7 @@ allowed-tools: Bash(node *spec-mirror.mjs* gate*), Bash(node *spec-mirror.mjs* n
    - convention: 읽은 문서, 추적 규칙 때문에 따르지 않은 것, 범위 밖이라 고치지 않은 기존 코드의 convention 위반 (문서가 없으면 "convention 문서 없음")
    - 멈췄으면 멈춘 태스크와 이유
    - 남은 태스크가 있으면 이어서 하는 방법: "남은 태스크를 모두 하려면 \"구현해줘\", 일부만 하려면 \"4~5번 진행해\"처럼 알려 주세요."
-   - 필수 태스크가 모두 끝났으면 `/spec-mirror:sync <이름>`을 안내합니다.
+   - 필수 태스크가 모두 끝났으면 `/spec-mirror:sync <이름>`을 안내합니다. sync가 불일치 0건으로 끝나면 사용자 완료 승인을 받고 명세 지도를 갱신합니다.
 
 ## 멈추는 때
 

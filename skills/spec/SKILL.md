@@ -38,6 +38,7 @@ allowed-tools: Bash(node *spec-mirror.mjs* next*), Bash(node *spec-mirror.mjs* g
    | `approve` | `stage` 단계가 사용자 승인을 기다립니다. 아래 4번 |
    | `implement` | 세 단계가 모두 승인되었습니다. 아래 7번으로 구현합니다 |
    | `sync` | 필수 태스크를 모두 마쳤습니다. `/spec-mirror:sync <이름>`을 안내합니다 |
+   | `done` | 완료 승인된 기능입니다. 요청이 기능 변경이면 requirements 단계로 가서 고칩니다("기존 기능을 바꾸는 경우"). 변경 요청이 없으면 상태만 알립니다 |
 
    - 결과의 `type`이 `bugfix`면 버그 명세입니다. `/spec-mirror:bugfix <이름>`을 안내하고 멈춥니다.
    - 결과의 `mode`가 `adopt`면 기존 코드에서 옮기는 중인 명세입니다. 세 단계가 모두 승인되기 전이면 `/spec-mirror:adopt <이름>`으로 진행하도록 안내하고 멈춥니다. 모두 승인된 뒤의 변경은 이 스킬로 합니다.

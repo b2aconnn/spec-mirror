@@ -50,6 +50,9 @@ It creates `.spec-mirror/config.json` and the spec folder `docs/spec/`. If there
 /spec-mirror:sync order             final check of spec, tests and code
 ```
 
+5. When sync finds no mismatches, it asks for **completion approval**. Reply "승인" (approve) and it adds or updates the feature in the spec map (`docs/spec/README.md`) and records the test and code files linked at that moment.
+   - If linked code changes afterwards, `/spec-mirror:status`, the session-start notice and `spec-mirror drift` report "code changed". Run `/spec-mirror:sync order` to bring them back in line.
+
 ### Fix a bug
 
 ```text
@@ -153,6 +156,7 @@ Example: [examples/convention/](examples/convention/) (Spring backend, 3 layer +
 - **Architecture follows your conventions.** 3 layer or DDD, design and code follow your conventions. If there are none, Claude recommends a structure that fits the project's size ([Following your team's conventions](#following-your-teams-conventions)).
 - **Requirements are written in natural Korean by default** (`# 요구사항`, `## 개요`, `**사용자 이야기:**` …). The English frame (`# Requirements Document`, `## Introduction`, `**User Story:** As a …`) is still accepted, so existing documents keep passing the checks.
 - **Spec and code are linked by number.** Each criterion links to test scenarios (`R1-2 …`, request validations `R1-V1 …`) and one code branch (`// R1-2`). `/spec-mirror:sync` finds the gaps.
+- **They stay in line after sync.** Completion approval records the linked files, and later changes to them are reported. When Claude edits code carrying `// R1-2` outside an implementation task, it decides whether behavior changed; if it did, it stops and asks whether to update the spec first.
 - **Tests are BDD scenarios.** Names read as "<situation> then <outcome>" sentences in domain language (e.g. `R6-15 결제사가 주문과 같은 내용으로 승인하면 결제가 완료된다`), bodies are given / when / then. Tests state the policy, not observed details like status codes; those checks live in test support code. Boundary values with the same outcome are examples of one scenario. Only test names and given / when / then comments are Korean; methods, variables and test support code use the glossary English names (unless your conventions say to use Korean identifiers).
 - **No criterion goes untested.** design 05 maps every criterion to the test that checks it, and every error has at least one scenario checking the response the user actually gets. Test kinds (unit, integration, E2E …) come from your conventions.
 
@@ -165,12 +169,23 @@ Example: [examples/convention/](examples/convention/) (Spring backend, 3 layer +
 | `/spec-mirror:bugfix <name> [description]` | Bugfix spec (call again for the next stage) |
 | `/spec-mirror:adopt [feature]` | Turn existing code into a spec |
 | `/spec-mirror:implement <name> [all\|next\|id\|1~3]` | Implement tasks (starts automatically when tasks are approved) |
-| `/spec-mirror:sync <name>` | Compare spec, tests and code, then fix |
+| `/spec-mirror:sync <name>` | Compare spec, tests and code, fix, then completion approval and spec map update |
 | `/spec-mirror:status` | Progress and next step per spec |
 | `/spec-mirror:check` | Format check only |
-| `/spec-mirror:approve <name>` | Approve the current stage (replying "승인" in chat also works) |
+| `/spec-mirror:approve <name> [stage\|done]` | Approve the current stage; `done` is completion approval (replying "승인" in chat also works) |
 
 Examples are in [`examples/`](examples/), and the full format rules are in [`rules/`](rules/).
+
+## CI
+
+The checker is a dependency-free Node script. `check` exits with 1 on format errors; `drift` exits with 1 when test or code files linked to a completed spec changed, disappeared, or a new file carries the feature's numbers.
+
+```yaml
+- uses: actions/checkout@v4
+  with: { repository: b2aconnn/spec-mirror, path: .spec-mirror-plugin }
+- run: node .spec-mirror-plugin/scripts/spec-mirror.mjs check
+- run: node .spec-mirror-plugin/scripts/spec-mirror.mjs drift
+```
 
 ## Development
 

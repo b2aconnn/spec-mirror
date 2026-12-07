@@ -38,6 +38,7 @@ allowed-tools: Bash(node *spec-mirror.mjs* trace*), Bash(node *spec-mirror.mjs* 
    | `approve` | `stage` 단계가 사용자 승인을 기다립니다. 아래 4번 |
    | `implement` | 세 단계가 모두 승인되었습니다. 아래 7번으로 구현합니다 |
    | `sync` | 필수 태스크를 모두 마쳤습니다. `/spec-mirror:sync <이름>`을 안내합니다 |
+   | `done` | 완료 승인된 버그 명세입니다. 같은 버그가 다시 생겼으면 새 이름으로 버그 명세를 만들도록 안내합니다 |
 
    - 결과의 `type`이 `feature`면 기능 명세 폴더입니다. 다른 이름을 정하거나 `/spec-mirror:spec`을 안내합니다.
    - 사용자가 단계를 지정했으면 그 단계로 갑니다. 단, `SM gate <이름> <단계>`가 실패하면 앞 단계 승인부터 안내합니다.

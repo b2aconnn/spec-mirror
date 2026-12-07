@@ -1,8 +1,8 @@
 ---
 name: sync
-description: spec-mirror 명세 동기화. 명세의 모든 기준(버그 명세는 기대 동작 · 유지할 동작)과 테스트(R{N}-{M} 이름) · 코드 분기(R{N}-{M} 주석)를 대조해 "기준 | 테스트 | 코드 | 불일치 내용" 표로 먼저 보고한 뒤, 문서를 기준으로 테스트 → 코드 순서로 고칩니다. "명세 동기화해줘", 문서와 코드가 맞는지 확인, 구현 마무리 점검에 사용합니다.
+description: spec-mirror 명세 동기화. 명세의 모든 기준(버그 명세는 기대 동작 · 유지할 동작)과 테스트(R{N}-{M} 이름) · 코드 분기(R{N}-{M} 주석)를 대조해 "기준 | 테스트 | 코드 | 불일치 내용" 표로 먼저 보고한 뒤, 문서를 기준으로 테스트 → 코드 순서로 고칩니다. 불일치가 0건이 되면 사용자 완료 승인을 받고 명세 지도를 갱신합니다. "명세 동기화해줘", 문서와 코드가 맞는지 확인, 구현 마무리 점검, 완료 승인 뒤 코드가 바뀌었을 때(drift) 사용합니다.
 argument-hint: <이름> [--report-only]
-allowed-tools: Bash(node *spec-mirror.mjs* check*), Bash(node *spec-mirror.mjs* trace*), Bash(node *spec-mirror.mjs* status*), Bash(node *spec-mirror.mjs* next*), Bash(node *spec-mirror.mjs* convention*)
+allowed-tools: Bash(node *spec-mirror.mjs* check*), Bash(node *spec-mirror.mjs* trace*), Bash(node *spec-mirror.mjs* status*), Bash(node *spec-mirror.mjs* next*), Bash(node *spec-mirror.mjs* convention*), Bash(node *spec-mirror.mjs* drift*), Bash(node *spec-mirror.mjs* map*), Bash(node *spec-mirror.mjs* scaffold map*)
 ---
 
 # spec-mirror: sync
@@ -20,13 +20,17 @@ allowed-tools: Bash(node *spec-mirror.mjs* check*), Bash(node *spec-mirror.mjs* 
 
 1. **규칙을 읽습니다.** `rules/traceability.md`를 처음부터 끝까지 읽습니다.
 
-2. **형식 검사를 합니다.** `SM check <이름>`에 오류가 있으면 먼저 보고합니다. 문서 형식이 깨진 채로 대조하지 않습니다.
+2. **완료 승인 뒤 바뀐 곳을 봅니다.** `SM next <이름> --json`의 `done.status`가 `drift` · `stale`이면 `SM drift <이름>`으로 바뀐 파일 · 사라진 파일 · 새로 연결된 파일 · 바뀐 명세 단계를 확인합니다. 4번의 사람 눈 대조는 이 파일들부터 합니다.
+   - 코드만 바뀌었으면 그 변경이 **의도된 정책 변경인지 먼저 사용자에게 묻습니다.** 완료 승인 뒤의 코드 변경은 명세 흐름 밖에서 생긴 것이라, "문서가 맞다"로 바로 되돌리지 않습니다.
+   - 의도된 변경이면 `/spec-mirror:spec <기능>`(버그면 `/spec-mirror:bugfix`)으로 명세부터 고치고 재승인받은 뒤 다시 sync 합니다. 의도하지 않은 변경이면 문서 기준으로 테스트 → 코드를 고칩니다.
 
-3. **기계 대조를 합니다.** `SM trace <이름>`을 실행합니다.
+3. **형식 검사를 합니다.** `SM check <이름>`에 오류가 있으면 먼저 보고합니다. 문서 형식이 깨진 채로 대조하지 않습니다.
+
+4. **기계 대조를 합니다.** `SM trace <이름>`을 실행합니다.
    - 기능 명세: 기준별 테스트·코드 위치, 코드에만 있는 번호(요청 유효값 `R{N}-V{M}` 포함), 비즈니스 흐름 주석 순서, 코드에서 찾지 못한 메시지
    - 버그 명세: 기대 동작별 테스트·코드 위치, 유지할 동작별 테스트. 연결된 기능 명세도 `SM trace <기능>`으로 대조합니다
 
-4. **사람 눈으로 대조합니다.** 기계 대조가 못 잡는 것을 기준마다 확인합니다.
+5. **사람 눈으로 대조합니다.** 기계 대조가 못 잡는 것을 기준마다 확인합니다.
    - 에러 코드와 상태가 문서와 같은가 (테스트의 기대값과 코드의 실제 값 모두)
    - 상태 변화가 문서와 같은가
    - 외부 시스템 결과 갈래의 순서: 성공 → 확정 실패 → 일시 실패 → 결과 불명 → 예상하지 못한 오류
@@ -35,7 +39,7 @@ allowed-tools: Bash(node *spec-mirror.mjs* check*), Bash(node *spec-mirror.mjs* 
    - 상태를 바꾸는 메서드가 행위 이름인가 (`setStatus`, `changeStatus(to)`가 바깥에 열려 있지 않은가). 뜻이 흐린 이름(`…Manager`, `process…`, `data`)이 없는가
    - 버그 명세: 고친 동작이 기능 명세에 반영되었는가 (tasks의 "명세 반영")
 
-5. **표로 먼저 보고합니다.** 고치기 전에 다음 표를 보여 줍니다. 불일치가 있는 행만 보여 주고, 맨 위에 전체 기준 수와 일치 수를 씁니다.
+6. **표로 먼저 보고합니다.** 고치기 전에 다음 표를 보여 줍니다. 불일치가 있는 행만 보여 주고, 맨 위에 전체 기준 수와 일치 수를 씁니다.
 
    | 기준 | 테스트 | 코드 | 불일치 내용 |
    |---|---|---|---|
@@ -46,11 +50,18 @@ allowed-tools: Bash(node *spec-mirror.mjs* check*), Bash(node *spec-mirror.mjs* 
    - 둘 다 있으나 다름 → 문서 기준으로 테스트 → 코드 순서로 고침
    - 순서 다름 → 코드 분기 순서 정리 (동작이 바뀌면 묻습니다)
 
-6. **고칩니다.**
+7. **고칩니다.**
    - `--report-only`면 여기서 멈춥니다.
    - 사용자에게 물어야 하는 항목을 먼저 모아서 묻습니다.
    - 나머지는 테스트 → 코드 순서로 고칩니다.
    - 고치기 전에 `SM convention`으로 convention 문서를 확인하고, 있으면 **전부** 읽고 따릅니다. implement와 같습니다(`rules/convention.md`). 고치는 코드 밖의 convention 위반은 고치지 않고 보고합니다.
    - 문서를 고쳐야 하는 결정이 나오면 `/spec-mirror:spec` 또는 `/spec-mirror:bugfix`로 문서부터 고치고 재승인을 받습니다.
 
-7. **확인합니다.** 전체 테스트를 실행하고 `SM trace <이름>`을 다시 실행합니다. 결과를 그대로 보고합니다. 실패가 남으면 출력과 함께 보고합니다.
+8. **확인합니다.** 전체 테스트를 실행하고 `SM trace <이름>`을 다시 실행합니다. 결과를 그대로 보고합니다. 실패가 남으면 출력과 함께 보고합니다.
+
+9. **완료 승인을 받습니다.** 추적표 불일치 0건 + 전체 테스트 통과가 되면 **멈추고** 사용자에게 완료 승인을 요청합니다. 스스로 승인하지 않습니다.
+   - 요청할 때 함께 보여 줄 것: 기준 수와 일치 수, 테스트 결과, (기능 명세면) 명세 지도에 넣거나 고칠 행
+   - 사용자가 분명하게 승인하면("승인", "완료 승인해") 아래 순서로 진행합니다. 애매하면 "완료 승인할까요?"라고 묻습니다.
+   1. **기능 명세면 명세 지도를 갱신합니다.** 지도(`<specRoot>/README.md`)가 없으면 `SM scaffold map`으로 만들고 Overview · Out of Scope를 채웁니다. Features 표에 이 기능이 없으면 행을 추가하고, 있으면 범위 · 진입점 · 관련 기능이 지금 requirements와 맞는지 고칩니다. 규칙은 `<BASE>/../../rules/spec-map.md`입니다. `SM map`의 오류를 0건으로 만듭니다. 버그 명세는 지도에 적지 않습니다.
+   2. `SM approve <이름> done`을 실행합니다. 태스크 완료 · 추적 불일치 0건 · (기능이면) 지도에 기능이 있는지를 다시 확인하고, 연결된 테스트 · 코드 파일의 해시를 기록합니다.
+   3. 결과를 보고합니다. 이후 이 파일들이 바뀌면 `SM drift`, `/spec-mirror:status`, 세션 시작 알림이 알려 준다고 덧붙입니다.

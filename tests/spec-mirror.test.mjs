@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { checkSpec, loadConfig, expandRefs, parseSpecLink, trace, approve, gate, next, stageStatus, stageHash, checkMap } from '../scripts/spec-mirror.mjs'
+import { checkSpec, loadConfig, expandRefs, parseSpecLink, trace, approve, gate, next, stageStatus, stageHash, checkMap, complete, drift, doneStatus } from '../scripts/spec-mirror.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const CLI = path.join(ROOT, 'scripts', 'spec-mirror.mjs')
@@ -805,5 +805,180 @@ describe('adopt (기존 코드에서 명세 만들기)', () => {
   test('--adopt 는 버그 명세에 쓸 수 없다', () => {
     const p = project()
     assert.equal(cli(p.dir, 'scaffold', BUG, 'bugfix', '--adopt').status, 2)
+  })
+})
+
+// ─────────────────────────────── 완료 승인 · 코드 변경 감지 ───────────────────────────────
+
+/** 기능 명세의 모든 기준에 테스트와 코드 주석을 달고, 메시지 · 상태 값을 코드에 넣어 추적 불일치를 0건으로 만든다 */
+function fulfill(p, name) {
+  const req = p.check(name).first
+  const tests = []
+  const code = []
+  for (const r of req.requirements) {
+    for (const c of r.criteria) {
+      tests.push(`fun \`R${r.number}-${c.number} 시나리오\`() {}`)
+      code.push(`// R${r.number}-${c.number}`, `val r${r.number}_${String(c.number).toLowerCase()} = 1`)
+      for (const it of c.items) {
+        const m = it.text.match(/^메시지\s*[:：]\s*"(.+)"\s*$/)
+        if (m) code.push(`val message = "${m[1]}"`)
+      }
+    }
+  }
+  for (const g of req.glossary) for (const ch of g.children) {
+    const m = ch.text.match(/\(`([A-Z][A-Z0-9_]*)`\)/)
+    if (m) code.push(`val state = "${m[1]}"`)
+  }
+  p.write(`src/test/${name}/Test.kt`, tests.join('\n') + '\n')
+  p.write(`src/main/${name}/Service.kt`, code.join('\n') + '\n')
+}
+
+function finishTasks(p, name) {
+  const tasks = p.file(name, 'tasks.md')
+  fs.writeFileSync(tasks, fs.readFileSync(tasks, 'utf8').replace(/^(\s*- )\[ \](?!\*)/gm, '$1[x]'))
+}
+
+/** wishlist 를 세 단계 승인 → 태스크 완료 → 추적 0건 → 지도까지 맞춘 프로젝트 */
+function readyToComplete({ map = true } = {}) {
+  const p = project({ only: ['order', 'wishlist'], map })
+  const c = p.config()
+  for (const s of ['requirements', 'design', 'tasks']) assert.equal(approve(p.dir, c, 'wishlist', s, 't').ok, true)
+  finishTasks(p, 'wishlist')
+  fulfill(p, 'wishlist')
+  return p
+}
+
+describe('완료 승인', () => {
+  test('태스크가 남았거나 추적 불일치가 있으면 완료 승인하지 않는다', () => {
+    const p = project({ only: ['order', 'wishlist'], map: true })
+    const c = p.config()
+    assert.match(complete(p.dir, c, 'wishlist', 't').message, /requirements/)
+    for (const s of ['requirements', 'design', 'tasks']) approve(p.dir, c, 'wishlist', s, 't')
+    assert.match(complete(p.dir, c, 'wishlist', 't').message, /필수 태스크/)
+    finishTasks(p, 'wishlist')
+    assert.match(complete(p.dir, c, 'wishlist', 't').message, /추적표 불일치/)
+    fulfill(p, 'wishlist')
+    const r = complete(p.dir, c, 'wishlist', 't')
+    assert.equal(r.ok, true, r.message)
+  })
+
+  test('기능 명세는 명세 지도에 있어야 완료 승인한다', () => {
+    const p = readyToComplete({ map: false })
+    assert.match(complete(p.dir, p.config(), 'wishlist', 't').message, /명세 지도.*없습니다/)
+    fs.copyFileSync(path.join(EXAMPLES, 'README.md'), path.join(p.dir, 'docs/spec/README.md'))
+    edit(path.join(p.dir, 'docs/spec/README.md'), '| 2 | [wishlist](wishlist/) | 상품 찜하기 · 찜 해제 · 찜 목록 조회 | 찜 요청 3개 | order |\n', '')
+    assert.match(complete(p.dir, p.config(), 'wishlist', 't').message, /Features 표에 wishlist 이 없습니다/)
+  })
+
+  test('완료 승인하면 연결 파일 해시를 남기고 next 는 done', () => {
+    const p = readyToComplete()
+    const c = p.config()
+    assert.equal(next(p.dir, c, 'wishlist').action, 'sync')
+    assert.equal(complete(p.dir, c, 'wishlist', 't').ok, true)
+    const state = JSON.parse(fs.readFileSync(p.file('wishlist', '.spec-mirror.json'), 'utf8'))
+    assert.deepEqual(Object.keys(state.done.files), ['src/main/wishlist/Service.kt', 'src/test/wishlist/Test.kt'])
+    assert.equal(next(p.dir, c, 'wishlist').action, 'done')
+    const r = cli(p.dir, 'approve', 'wishlist', 'done')
+    assert.equal(r.status, 0, r.stderr)
+  })
+})
+
+describe('코드 변경 감지', () => {
+  test('완료 승인 뒤 연결된 코드가 바뀌면 drift, 되돌리면 synced', () => {
+    const p = readyToComplete()
+    const c = p.config()
+    complete(p.dir, c, 'wishlist', 't')
+    const service = path.join(p.dir, 'src/main/wishlist/Service.kt')
+    const before = fs.readFileSync(service, 'utf8')
+    fs.appendFileSync(service, 'val extra = 2\n')
+    const n = next(p.dir, c, 'wishlist')
+    assert.equal(n.action, 'sync')
+    assert.equal(n.done.status, 'drift')
+    assert.deepEqual(n.done.changed, ['src/main/wishlist/Service.kt'])
+    const r = cli(p.dir, 'drift')
+    assert.equal(r.status, 1)
+    assert.match(r.stdout, /바뀜 src\/main\/wishlist\/Service\.kt/)
+    fs.writeFileSync(service, before)
+    assert.equal(cli(p.dir, 'drift').status, 0)
+    assert.equal(next(p.dir, c, 'wishlist').action, 'done')
+  })
+
+  test('사라진 파일, 새로 연결된 파일, 완료 승인 뒤 바뀐 명세', () => {
+    const p = readyToComplete()
+    const c = p.config()
+    complete(p.dir, c, 'wishlist', 't')
+    p.write('src/main/wishlist/Extra.kt', '// R1-1\nval a = 1\n')
+    let row = drift(p.dir, c, ['wishlist'])[0]
+    assert.equal(row.status, 'drift')
+    assert.deepEqual(row.added, ['src/main/wishlist/Extra.kt'])
+    fs.rmSync(path.join(p.dir, 'src/test/wishlist/Test.kt'))
+    row = drift(p.dir, c, ['wishlist'])[0]
+    assert.deepEqual(row.removed, ['src/test/wishlist/Test.kt'])
+    assert.ok(row.problems > 0)
+    edit(p.file('wishlist', 'requirements.md'), '판매 중 (`ON_SALE`)', '판매하는 중 (`ON_SALE`)')
+    const d = doneStatus(p.dir, path.join(p.dir, 'docs/spec/wishlist'), 'feature')
+    assert.equal(d.status, 'stale')
+    assert.deepEqual(d.stages, ['requirements'])
+  })
+
+  test('완료 승인 기록이 없으면 drift 는 실패하지 않는다', () => {
+    const p = project()
+    const r = cli(p.dir, 'drift')
+    assert.equal(r.status, 0)
+    assert.match(r.stdout, /완료 승인한 명세가 없습니다/)
+  })
+
+  test('세션 시작: 완료 승인 뒤 바뀐 기능을 알리고, 맞는 기능은 알리지 않는다', () => {
+    const p = readyToComplete()
+    complete(p.dir, p.config(), 'wishlist', 't')
+    const quiet = hook('session', p.dir, {})
+    assert.ok(!/wishlist/.test(quiet.stdout))
+    fs.appendFileSync(path.join(p.dir, 'src/main/wishlist/Service.kt'), 'val extra = 2\n')
+    const r = hook('session', p.dir, {})
+    assert.match(JSON.parse(r.stdout).hookSpecificOutput.additionalContext, /wishlist \(기능\).*코드가 바뀌었습니다/)
+  })
+})
+
+describe('훅: 명세와 연결된 코드 편집', () => {
+  const edited = (p, rel, input = {}) => {
+    const r = hook('post', p.dir, { tool_name: 'Edit', tool_input: { file_path: path.join(p.dir, rel), ...input } })
+    assert.equal(r.status, 0, r.stderr)
+    return r.stdout ? JSON.parse(r.stdout).hookSpecificOutput.additionalContext : ''
+  }
+
+  test('구현 태스크 밖에서 고치면 연결된 기준과 확인할 것을 알린다', () => {
+    const p = readyToComplete()
+    complete(p.dir, p.config(), 'wishlist', 't')
+    edit(path.join(p.dir, 'src/main/wishlist/Service.kt'), 'val r1_2 = 1', 'val r1_2 = 2')
+    const notice = edited(p, 'src/main/wishlist/Service.kt', { old_string: 'val r1_2 = 1', new_string: 'val r1_2 = 2' })
+    assert.match(notice, /wishlist R1-2 /)
+    assert.ok(!/wishlist R1-3 /.test(notice), '고친 자리의 기준만 보여 준다')
+    assert.match(notice, /이 파일에 연결된 다른 기준 \d+개/)
+    assert.match(notice, /명세부터 고칠지 묻습니다/)
+    assert.match(notice, /\/spec-mirror:spec wishlist/)
+  })
+
+  test('이번 편집으로 지운 번호를 알린다', () => {
+    const p = readyToComplete()
+    complete(p.dir, p.config(), 'wishlist', 't')
+    const service = path.join(p.dir, 'src/main/wishlist/Service.kt')
+    fs.writeFileSync(service, fs.readFileSync(service, 'utf8').replace('// R1-3\n', ''))
+    const notice = edited(p, 'src/main/wishlist/Service.kt', { old_string: '// R1-3\nval r1_3 = 1', new_string: 'val r1_3 = 1' })
+    assert.match(notice, /wishlist R1-3 .*이번 수정으로 이 번호를 지움/)
+  })
+
+  test('구현 태스크 진행 중, 연결 없는 파일, 명세 문서, 설정 없는 프로젝트는 조용하다', () => {
+    const p = project({ only: ['order', 'wishlist'], map: true })
+    for (const s of ['requirements', 'design', 'tasks']) approve(p.dir, p.config(), 'wishlist', s, 't')
+    fulfill(p, 'wishlist')
+    assert.equal(next(p.dir, p.config(), 'wishlist').action, 'implement')
+    assert.equal(edited(p, 'src/main/wishlist/Service.kt'), '')
+    p.write('src/main/Plain.kt', 'val a = 1\n')
+    assert.equal(edited(p, 'src/main/Plain.kt'), '')
+    const none = fs.mkdtempSync(path.join(os.tmpdir(), 'spec-mirror-none-'))
+    fs.mkdirSync(path.join(none, 'src'))
+    fs.writeFileSync(path.join(none, 'src/A.kt'), '// R1-1\n')
+    const r = hook('post', none, { tool_name: 'Edit', tool_input: { file_path: path.join(none, 'src/A.kt') } })
+    assert.equal(r.stdout, '')
   })
 })

@@ -7,7 +7,7 @@ import { refExists, critKey } from './refs.mjs'
 import { checkSpec } from './spec.mjs'
 import { FLOW, RULES } from './requirements.mjs'
 
-const COMMENT_RE = /(\/\/|#|--|\/\*|\*|<!--|;)\s*[RB]\d+-V?\d+/
+export const COMMENT_RE = /(\/\/|#|--|\/\*|\*|<!--|;)\s*[RB]\d+-V?\d+/
 
 function walk(root, config, out = [], dir = root) {
   let entries
@@ -40,7 +40,7 @@ export function loadSources(root, config) {
 }
 
 /** 파일들에서 토큰(R 또는 B)을 찾는다. → [{ n, k, suffix, where, isTest, isComment, file, line }] */
-function findTokens(sources, letter, filter = () => true) {
+export function findTokens(sources, letter, filter = () => true) {
   const re = new RegExp(`\\b${letter}(\\d+)-(V?\\d+)([a-z])?\\b`, 'g')
   const out = []
   for (const s of sources) {
@@ -156,9 +156,22 @@ export function traceBugfix(root, config, name, sources = loadSources(root, conf
   return { name, type, rows, orphans: [], orderIssues: [], messages: [], states: [], formatErrors: report.errors.length }
 }
 
-export function trace(root, config, name) {
-  const sources = loadSources(root, config)
+export function trace(root, config, name, sources = loadSources(root, config)) {
   const feature = traceFeature(root, config, name, sources)
   if (feature.type === 'bugfix') return traceBugfix(root, config, name, sources)
   return feature
+}
+
+/** 추적표의 불일치 수. 항상 지켜야 할 규칙의 "확인 필요"는 세지 않는다. trace 명령의 종료 코드와 완료 승인이 같은 기준을 쓴다. */
+export function traceProblems(t) {
+  if (t.error) return 1
+  return t.orphans.length + t.orderIssues.length + t.messages.length + (t.states?.length || 0)
+    + t.rows.filter((r) => r.issues.some((i) => !i.includes('확인 필요'))).length
+}
+
+/** 추적표가 찾은 테스트 · 코드 파일 목록 (이 명세와 연결된 파일) */
+export function linkedFiles(t) {
+  const files = new Set()
+  for (const r of t.rows || []) for (const w of [...r.tests, ...r.code]) files.add(w.replace(/:\d+$/, ''))
+  return [...files].sort()
 }

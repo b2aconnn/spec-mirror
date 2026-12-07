@@ -6,8 +6,9 @@ import { readText, rel } from './util.mjs'
 import { DEFAULT_CONFIG, NAME_RE, SPEC_TYPES, configFile, findProjectRoot, loadConfig, listSpecs, specDir, specType } from './config.mjs'
 import { DESIGN_FILES } from './design.mjs'
 import { checkSpec } from './spec.mjs'
-import { trace } from './trace.mjs'
-import { STATUS_LABEL, allStatuses, approve, gate, next, progress, markAdopt, modeOf } from './state.mjs'
+import { trace, traceProblems } from './trace.mjs'
+import { STATUS_LABEL, DONE_LABEL, allStatuses, approve, gate, next, progress, markAdopt, modeOf, doneStatus } from './state.mjs'
+import { complete, drift } from './done.mjs'
 import { checkMap, mapPath, MAP_FILE } from './map.mjs'
 import { preHook, postHook, sessionHook } from './hooks.mjs'
 import { findConventions } from './convention.mjs'
@@ -66,8 +67,7 @@ export function createCli({ pluginRoot, version }) {
       if (t.messages.length) { console.log('\n코드에서 찾지 못한 메시지:'); t.messages.forEach((m) => console.log(`  - ${m.id} "${m.message}"`)) }
       if (t.states?.length) { console.log('\n코드에서 찾지 못한 상태 값 (Glossary):'); t.states.forEach((s) => console.log(`  - ${s.term} \`${s.value}\``)) }
     }
-    const bad = t.error || t.orphans.length || t.orderIssues.length || t.messages.length || t.states?.length || t.rows.some((r) => r.issues.some((i) => !i.includes('확인 필요')))
-    return bad ? 1 : 0
+    return traceProblems(t) ? 1 : 0
   }
 
   function cmdStatus(args) {
@@ -77,7 +77,8 @@ export function createCli({ pluginRoot, version }) {
       const dir = specDir(root, config, name)
       const type = specType(dir)
       const { report, tasks } = checkSpec(root, config, name, { draft: true })
-      return { name, type, mode: modeOf(dir), stages: type && type !== 'conflict' ? allStatuses(dir, type) : [], errors: report.errors.length, warnings: report.warnings.length, tasks: progress(tasks), next: next(root, config, name) }
+      const ok = type && type !== 'conflict'
+      return { name, type, mode: modeOf(dir), stages: ok ? allStatuses(dir, type) : [], done: ok ? doneStatus(root, dir, type) : { status: 'none' }, errors: report.errors.length, warnings: report.warnings.length, tasks: progress(tasks), next: next(root, config, name) }
     })
     if (json(args)) { out(rows); return 0 }
     if (rows.length === 0) { console.log(`명세가 없습니다. (${config.specRoot}/<이름>/)`); return 0 }
@@ -85,6 +86,7 @@ export function createCli({ pluginRoot, version }) {
       console.log(`\n■ ${o.name} (${SPEC_TYPES[o.type]?.label || '?'}${o.mode === 'adopt' ? ' · 기존 코드에서 옮김' : ''})  형식 오류 ${o.errors}, 경고 ${o.warnings}`)
       for (const s of o.stages) console.log(`  ${s.stage.padEnd(12)} ${STATUS_LABEL[s.status]}${s.approvedAt ? `  · ${s.approvedAt}` : ''}`)
       if (o.tasks) console.log(`  ${'구현'.padEnd(11)} 필수 ${o.tasks.required.done}/${o.tasks.required.total}, 선택 ${o.tasks.optional.done}/${o.tasks.optional.total}`)
+      if (o.done.status !== 'none') console.log(`  ${'완료'.padEnd(11)} ${DONE_LABEL[o.done.status]}  · ${o.done.approvedAt}`)
       console.log(`  → ${o.next.message}`)
     }
     return 0
@@ -114,9 +116,9 @@ export function createCli({ pluginRoot, version }) {
 
   function cmdApprove(args) {
     const [name, stage] = names(args)
-    if (!name || !stage) { console.error('사용법: spec-mirror approve <이름> <단계>'); return 2 }
+    if (!name || !stage) { console.error('사용법: spec-mirror approve <이름> <단계|done>'); return 2 }
     const { root, config } = ctx()
-    const r = approve(root, config, name, stage, version)
+    const r = stage === 'done' ? complete(root, config, name, version) : approve(root, config, name, stage, version)
     if (!r.ok) {
       console.error(r.message)
       for (const e of (r.errors || []).slice(0, 20)) console.error(`  ${e.rule} ${e.file}:${e.line} ${e.message}`)
@@ -124,6 +126,29 @@ export function createCli({ pluginRoot, version }) {
     }
     console.log(`${r.message} (${r.approvedAt})`)
     return 0
+  }
+
+  function cmdDrift(args) {
+    const { root, config } = ctx()
+    const rows = drift(root, config, resolveSpecs(root, config, args))
+    const bad = rows.filter((r) => r.status === 'drift' || r.status === 'stale')
+    if (json(args)) { out(rows); return bad.length ? 1 : 0 }
+    const doneRows = rows.filter((r) => r.status !== 'none')
+    if (doneRows.length === 0) { console.log('완료 승인한 명세가 없습니다. 구현과 /spec-mirror:sync 를 마친 뒤 approve <이름> done 으로 완료 승인합니다.'); return 0 }
+    console.log('\n| 명세 | 완료 승인 | 상태 | 바뀐 곳 |\n|---|---|---|---|')
+    for (const r of doneRows) {
+      const where = [
+        ...r.changed.map((f) => `바뀜 ${f}`),
+        ...r.removed.map((f) => `사라짐 ${f}`),
+        ...r.added.map((f) => `새로 연결 ${f}`),
+        ...(r.stages || []).map((s) => `명세 ${s}`),
+      ]
+      console.log(`| ${r.name} | ${r.approvedAt.slice(0, 10)} | ${DONE_LABEL[r.status]}${r.problems ? ` · 추적 불일치 ${r.problems}건` : ''} | ${where.join('<br>') || '—'} |`)
+    }
+    const none = rows.filter((r) => r.status === 'none').map((r) => r.name)
+    if (none.length) console.log(`\n완료 승인 기록 없음: ${none.join(', ')}`)
+    if (bad.length) console.log(`\n→ /spec-mirror:sync <이름> 으로 명세와 코드를 다시 맞춥니다: ${bad.map((r) => r.name).join(', ')}`)
+    return bad.length ? 1 : 0
   }
 
   function copyTemplate(src, dest, vars) {
@@ -224,9 +249,11 @@ export function createCli({ pluginRoot, version }) {
   check    [이름...] [--json] [--draft]  명세 형식 검사 (오류가 있으면 종료 코드 1)
   trace    <이름> [--json]               명세 ↔ 테스트 ↔ 코드 추적표
   status   [이름...] [--json]            단계별 승인 상태, 태스크 진행률, 다음 할 일
-  next     <이름> [--json]               지금 할 일 하나 (write / approve / implement / sync)
+  next     <이름> [--json]               지금 할 일 하나 (write / approve / implement / sync / done)
   gate     <이름> <단계|implement>       앞 단계가 승인되어 있는지 확인
   approve  <이름> <단계>                 단계 승인 기록 (형식 오류가 없어야 함)
+  approve  <이름> done                   완료 승인: 태스크 완료 · 추적 불일치 0건 · 지도에 기능이 있어야 함. 연결 파일 해시를 기록
+  drift    [이름...] [--json]            완료 승인 뒤 바뀐 코드 · 테스트 (있으면 종료 코드 1, CI 용)
   scaffold <이름> <단계> [--adopt]       빈 템플릿 생성 (기존 파일은 덮어쓰지 않음). --adopt 는 기존 코드에서 옮기는 명세
   scaffold map                           명세 지도(<specRoot>/README.md) 템플릿 생성
   map      [--json]                      명세 지도 검사와 기능별 진행 상황
@@ -248,6 +275,7 @@ export function createCli({ pluginRoot, version }) {
       case 'next': return cmdNext(args)
       case 'gate': return cmdGate(args)
       case 'approve': return cmdApprove(args)
+      case 'drift': return cmdDrift(args)
       case 'scaffold': return cmdScaffold(args)
       case 'list': return cmdList(args)
       case 'map': return cmdMap(args)

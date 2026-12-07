@@ -50,6 +50,9 @@ Claude Code와 Node.js 18 이상이 필요합니다.
 /spec-mirror:sync order             명세 · 테스트 · 코드가 맞는지 마지막 확인
 ```
 
+5. sync가 불일치 0건으로 끝나면 **완료 승인**을 요청합니다. "승인"이라고 답하면 명세 지도(`docs/spec/README.md`)에 기능을 넣거나 고치고, 이 시점의 테스트 · 코드 파일을 기록합니다.
+   - 그 뒤 연결된 코드가 바뀌면 `/spec-mirror:status`, 세션 시작 알림, `spec-mirror drift`가 "코드가 바뀜"으로 알려 줍니다. `/spec-mirror:sync order`로 다시 맞춥니다.
+
 <details>
 <summary><b>예시: requirements.md</b> — 비즈니스 규칙을 기술 용어 없이</summary>
 
@@ -280,6 +283,7 @@ docs/
 - **코드 이름은 도메인 용어를 따릅니다.** 요구사항 용어의 영문 이름이 클래스 · 변수 이름이 됩니다. design의 "도메인 용어 ↔ 코드" 표에 빠진 용어가 있거나 용어의 상태 값이 코드에 없으면 검사기가 알려 줍니다. 그 밖의 이름 스타일은 convention을 따릅니다.
 - **아키텍처는 팀 convention을 따릅니다.** 3 layer든 DDD든 팀 convention대로 설계하고 구현합니다. convention이 없으면 규모에 맞는 구조를 추천해 만듭니다([팀 convention 따르기](#팀-convention-따르기)).
 - **명세와 코드를 번호로 잇습니다.** 요구사항의 기준 하나가 테스트 시나리오(`R1-2 …`, 요청 유효값은 `R1-V1 …`)와 코드 분기 하나(`// R1-2`)로 이어집니다. `/spec-mirror:sync`가 빠진 것을 찾아 줍니다.
+- **맞춘 뒤에도 계속 맞는지 지켜봅니다.** 완료 승인 때 연결된 파일을 기록하고, 그 뒤 바뀐 코드를 찾아 알려 줍니다. Claude가 `// R1-2`가 있는 코드를 구현 태스크 밖에서 고치면, 동작이 바뀌었는지 판단해 바뀌었으면 멈추고 명세부터 고칠지 묻습니다.
 - **테스트는 BDD 시나리오로 씁니다.** 이름은 `R6-15 결제사가 주문과 같은 내용으로 승인하면 결제가 완료된다`처럼 "<상황>이면 <결과>다" 문장이고, 본문은 given / when / then입니다. 개발자가 아니어도 읽을 수 있게 도메인 용어로 정책을 쓰고, 응답 코드 · 상태 값 같은 현상 확인은 테스트 지원 코드 안에 둡니다. 결과가 같은 경계값은 한 시나리오의 예시로 묶습니다. 테스트 이름과 given / when / then 주석만 한국어이고, 메서드 · 변수 · 테스트 지원 코드는 Glossary 영어 이름으로 씁니다(convention에서 한글 식별자를 정하면 그대로).
 - **빠진 테스트가 없게 합니다.** 기준마다 어떤 테스트가 확인하는지 design 05의 표에 남기고, 에러마다 회원이 실제로 받는 응답을 확인하는 테스트를 하나 이상 둡니다. 유닛 · 통합 · E2E 같은 테스트 종류는 convention을 따릅니다.
 - **승인 뒤에 문서를 고치면** 다시 승인받아야 다음 단계로 갈 수 있습니다.
@@ -293,17 +297,17 @@ docs/
 | `/spec-mirror:bugfix <이름> [설명]` | 버그 명세 (이어서 부르면 다음 단계) |
 | `/spec-mirror:adopt [기능]` | 기존 코드를 명세로 |
 | `/spec-mirror:implement <이름> [all\|next\|번호\|1~3]` | 태스크 구현 (tasks 승인 시 자동으로 시작) |
-| `/spec-mirror:sync <이름>` | 명세 · 테스트 · 코드 대조 후 수정 |
+| `/spec-mirror:sync <이름>` | 명세 · 테스트 · 코드 대조 후 수정, 완료 승인과 지도 갱신 |
 | `/spec-mirror:status` | 명세별 진행 상황과 다음 할 일 |
 | `/spec-mirror:check` | 형식 검사만 |
-| `/spec-mirror:approve <이름>` | 지금 단계 승인 (대화에서 "승인"이라고 답해도 됩니다) |
+| `/spec-mirror:approve <이름> [단계\|done]` | 지금 단계 승인, `done`은 완료 승인 (대화에서 "승인"이라고 답해도 됩니다) |
 
 ## 만들어지는 문서
 
 ```
 docs/convention/            팀 규칙 (없을 때 init · 첫 설계에서 만듦)
 docs/spec/
-├── README.md               명세 지도: 기능 목록과 순서 (adopt)
+├── README.md               명세 지도: 기능 목록과 순서 (adopt, 완료 승인 때 갱신)
 ├── order/                  기능 명세
 │   ├── requirements.md     요구사항: 비즈니스 규칙 (기술 용어 없이)
 │   ├── design.md           설계 목차
@@ -367,6 +371,12 @@ docs/spec/
 - uses: actions/checkout@v4
   with: { repository: b2aconnn/spec-mirror, path: .spec-mirror-plugin }
 - run: node .spec-mirror-plugin/scripts/spec-mirror.mjs check
+```
+
+완료 승인 뒤 바뀐 코드도 같은 방식으로 잡습니다. 연결된 테스트 · 코드가 바뀌었거나 사라졌거나, 기능의 번호를 가진 파일이 새로 생기면 종료 코드 1입니다.
+
+```yaml
+- run: node .spec-mirror-plugin/scripts/spec-mirror.mjs drift
 ```
 
 ## 문제 해결

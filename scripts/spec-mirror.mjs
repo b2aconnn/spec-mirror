@@ -14,8 +14,9 @@ export { parseDesign, checkDesign, DESIGN_FILES } from './lib/design.mjs'
 export { parseTasks, checkTasks } from './lib/tasks.mjs'
 export { parseBugfix, parseSpecLink, checkBugfix, parseBugfixDesign, checkBugfixDesign, checkBugfixTasks } from './lib/bugfix.mjs'
 export { checkSpec } from './lib/spec.mjs'
-export { stageHash, stageStatus, allStatuses, gate, approve, next } from './lib/state.mjs'
-export { trace } from './lib/trace.mjs'
+export { stageHash, stageStatus, allStatuses, gate, approve, next, doneStatus } from './lib/state.mjs'
+export { trace, traceProblems, linkedFiles } from './lib/trace.mjs'
+export { complete, drift } from './lib/done.mjs'
 export { checkMap, parseMap } from './lib/map.mjs'
 
 const PLUGIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')

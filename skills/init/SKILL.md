@@ -50,7 +50,8 @@ allowed-tools: Bash(node *spec-mirror.mjs* init*), Bash(node *spec-mirror.mjs* c
    - 기준 하나 = 코드 분기 하나 = 테스트 시나리오 하나 이상. 분기 주석은 `R{N}-{M}`.
    - 테스트는 BDD 시나리오(given / when / then)로, 이름은 `R{N}-{M} <상황>이면 <결과>다`. 도메인 용어로 정책을 쓰고 응답 코드 · 상태 값 같은 현상은 쓰지 않는다.
    - 버그는 탐색 테스트가 고치기 전에 실패하는 것을 확인한 뒤에 고치고, 고친 동작을 기능 명세에 반영한다.
-   - 문서와 코드가 다르면 문서가 맞다. "명세 동기화해줘" 는 `/spec-mirror:sync <이름>` 이다.
+   - 문서와 코드가 다르면 문서가 맞다. "명세 동기화해줘" 는 `/spec-mirror:sync <이름>` 이다. 불일치 0건이 되면 사용자 완료 승인을 받고 명세 지도(`docs/spec/README.md`)를 갱신한다.
+   - `R{N}-{M}` 주석이 있는 코드를 구현 태스크 밖에서 고칠 때 동작이 바뀌면 멈추고, 명세부터 고칠지 사용자에게 묻는다. 완료 승인 뒤 바뀐 코드는 `spec-mirror drift` 로 찾는다.
    - 아키텍처 · 이름 · 검증 · 예외 · 테스트 종류 · 코드 스타일은 convention(`docs/convention/`, `convention.md`, `*-convention.md`)을 가장 먼저 따른다. design은 그중 설계에 관한 규칙을, 구현은 전부를 따른다. 단 테스트 이름 · `R{N}-{M}` 주석 · 에러 메시지 원문은 spec-mirror 규칙을 따른다.
    ```
 
