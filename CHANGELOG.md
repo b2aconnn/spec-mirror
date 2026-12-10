@@ -2,6 +2,23 @@
 
 이 프로젝트의 변경 이력입니다. 버전은 [Semantic Versioning](https://semver.org/)을 따릅니다.
 
+## [0.15.0] - 2026-12-10
+
+### 추가
+- convention이 없을 때 쓰는 백엔드 기본안 `templates/convention/architecture-backend.md`. 도메인마다 `interfaces` → `application`(Service 하나) → `domain`(Entity · Repository 인터페이스), 구현은 `infrastructure`
+- 기본안의 원칙과 나누는 기준: 처음에는 합쳐 두고, 기준을 이름으로 댈 수 있을 때만 나눔
+  - Application Service: 트랜잭션 경계가 다름, 한 화면에 안 들어옴(대략 300줄)
+  - Domain Service: 여러 Entity를 함께 봐야 하는 규칙, 같은 규칙을 세 번째 씀
+  - VO · 1급 컬렉션: 반복(세 번째) · 묶음(규칙을 검사하는 곳이 한 곳이 아니게 됨) · 비대(메서드 3개). 기준마다 이유와 예
+  - 외부 연동: 인터페이스(쓰는 쪽) + 구현(`infrastructure`). inbound port · UseCase 인터페이스는 만들지 않음
+  - 만들지 않는 것: 위임만 하는 Facade · Manager, 한 곳에서만 쓰는 Validator · Reader · Helper, 중간 결과 record, 진입점마다 만든 서비스
+- design 02 · 03: convention에 나누는 기준이 있으면 기본 구성 밖에 따로 둔 컴포넌트 · VO · 1급 컬렉션 · Domain Service마다 `**나눈 기준:**`을 씀
+- 리뷰어: 나눈 기준이 없거나 실제로 해당하지 않는 분리를 지적
+
+### 변경
+- 추천 아키텍처의 백엔드는 규모와 상관없이 백엔드 기본안(큰 프로젝트는 도메인 간 이벤트 · 모듈러 모놀리스 추가). 3 layer / DDD + 헥사고날 선택지는 쓰지 않음
+- 예제 convention의 "컴포넌트는 바뀌는 이유 하나에 하나"를 "처음에 합쳐 두고 기준에 해당할 때만 따로 둠"으로 바꿈
+
 ## [0.14.0] - 2026-12-07
 
 ### 추가

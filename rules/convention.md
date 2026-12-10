@@ -29,7 +29,7 @@ spec-mirror는 **명세를 쓰고, 명세와 테스트 · 코드를 잇는 일**
    - 기존 코드가 있으면 **지금 구조를 첫 번째 선택지**로 둡니다. 규모에 더 맞는 구조가 있으면 함께 제안하되, 바꾸는 비용도 적습니다.
    - adopt는 지금 코드를 그대로 옮기는 일이므로 추천하지 않고 지금 구조를 그대로 적습니다.
 4. **사용자가 고릅니다.** 고르기 전에는 만들지 않습니다.
-5. **초안을 씁니다.** `templates/convention/`의 틀로, 고른 구조와 기존 코드에서 찾은 규칙을 채웁니다. 초안을 보여 주고 사용자가 확인하면 저장합니다.
+5. **초안을 씁니다.** `templates/convention/`의 틀로, 고른 구조와 기존 코드에서 찾은 규칙을 채웁니다. 백엔드 기본안을 고르면 `architecture.md`는 `architecture-backend.md` 틀로 씁니다. 초안을 보여 주고 사용자가 확인하면 저장합니다.
 6. 이후로는 "있을 때"와 같습니다.
 
 ### 규모 신호
@@ -41,16 +41,25 @@ spec-mirror는 **명세를 쓰고, 명세와 테스트 · 코드를 잇는 일**
 | 외부 연동 | 없거나 조회만 | 몇 개 | 많고 결과가 불확실함(결과 불명, 대사) |
 | 팀 · 수명 | 한두 명, 짧게 씀 | 한 팀 | 여러 팀, 오래 씀 |
 
-애매하면 낮은 쪽을 고릅니다. 규모보다 높은 신호 몇 개는 그 부분만 보강합니다(예: 작은 프로젝트의 외부 연동 하나에만 인터페이스를 둠).
+애매하면 낮은 쪽을 고릅니다. 규모보다 높은 신호 몇 개는 그 부분만 보강합니다(예: 작은 프로젝트에서 겹치는 요청을 막아야 하는 흐름 하나에만 잠금을 둠).
 
 ### 추천 아키텍처
 
 | 종류 | 작음 | 보통 | 큼 |
 |---|---|---|---|
-| 백엔드 | 3 layer (Controller · Service · Repository), 규칙은 서비스에 흐름대로 | 3 layer + 도메인 모델(상태 전이 · 규칙을 엔티티가 지킴) | DDD(Aggregate · Value Object · Domain Event) + 헥사고날(포트 · 어댑터), 필요하면 모듈러 모놀리스 |
+| 백엔드 | **백엔드 기본안** (아래) | 백엔드 기본안 | 백엔드 기본안 + 도메인 간 이벤트, 필요하면 모듈러 모놀리스 |
 | 프론트엔드 | 페이지 기준 폴더 (pages · components · api) | Feature-based (`features/<기능>/` 안에 화면 · 상태 · api) | Feature-Sliced Design (app · pages · widgets · features · entities · shared) 또는 모노레포 패키지 분리 |
 
 그 밖의 종류도 같은 방식으로 규모에 맞게 추천합니다.
+
+#### 백엔드 기본안
+
+틀: `templates/convention/architecture-backend.md`. 규모와 상관없이 구조는 같습니다. 규모가 커지면 VO · Domain Service 같은 도구를 더 쓰게 될 뿐이고, 언제 쓰는지는 기본안의 기준이 정합니다.
+
+- **구조**: 도메인마다 패키지 하나에 `interfaces`(Controller · Scheduler · Consumer) → `application`(Service) → `domain`(Entity · Repository 인터페이스)를 두고, 저장소 · 메시지 큐 · 외부 API 구현은 `infrastructure`에 둡니다.
+- **원칙**: 처음에는 합쳐 둡니다. 나눌 때는 기준 중 하나를 이름으로 댈 수 있어야 합니다. 그래서 Application Service는 도메인마다 하나로 시작합니다.
+- **나누는 기준**: Application Service는 트랜잭션 경계가 다르거나 한 화면에 안 들어올 때 나눕니다. Domain Service는 규칙이 여러 Entity를 함께 봐야 하거나 같은 규칙을 세 번째 쓸 때 만듭니다. VO · 1급 컬렉션은 반복(세 번째), 묶음(규칙을 검사하는 곳이 한 곳이 아니게 됨), 비대(메서드 3개) 중 하나일 때 뺍니다. 외부 연동은 인터페이스와 구현으로 나눕니다.
+- 기준과 이유, 예시는 틀에 있습니다. 초안을 쓸 때 기준은 빼거나 바꾸지 않고, 기존 코드에서 찾은 패키지 이름 · 프레임워크 · 동시성 처리 방식만 채웁니다. 사용자가 기준을 바꾸라고 하면 바꿉니다.
 
 ### 문서에 담을 것
 
@@ -99,7 +108,7 @@ convention 문서에 용어(용어집, Glossary, 용어 표 등)가 있으면 **
 | 구현 (implement, sync의 수정, adopt의 도입 작업) | **전부** | 위 내용에 더해 코드 스타일, 포맷, import, 주석, 로깅, 테스트 작성법, 커밋 규칙 |
 
 - design에는 코드 스타일 · 포맷 · 커밋 규칙을 옮겨 적지 않습니다. 구현 단계에서 convention을 직접 보고 지킵니다.
-- 어떤 convention을 따랐는지는 design에 적지 않습니다. design은 convention대로 쓰기만 합니다.
+- 어떤 convention을 따랐는지는 design에 적지 않습니다. design은 convention대로 쓰기만 합니다. 예외로, convention에 나누는 기준이 있으면 기본 구성 밖에 따로 둔 것마다 **나눈 기준**을 적습니다([design 02](feature/design-format.md#02-components-and-interfaces)).
 
 ## 다를 때
 

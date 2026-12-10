@@ -118,9 +118,19 @@ Convention docs are found in two ways (both are read):
 
 | Kind | Small | Medium | Large |
 |---|---|---|---|
-| Backend | 3 layer | 3 layer + domain model | DDD + hexagonal |
+| Backend | backend default | backend default | backend default + events between domains |
 | Frontend | page folders | feature-based | Feature-Sliced Design |
 
+- **The backend default** ([template](templates/convention/architecture-backend.md)) gives each domain `interfaces` (controller, scheduler, consumer) → `application` (one service) → `domain` (entities, repositories), with storage, message queue and external API implementations in `infrastructure`. The principle: **start merged; split only when you can name the criterion.**
+
+  | What | Create or split when |
+  |---|---|
+  | Application service | the transaction boundary differs, or it no longer fits on a screen (about 300 lines) |
+  | Domain service | a rule needs several entities to decide, or the same rule is used a third time |
+  | Value object, first-class collection | **repetition** (third time), **bundle** (the rule is checked in more than one place), or **bloat** (three methods about one value). Remember: "the number is 3; a rule lives in one place" |
+  | External integration | always an interface (where it is used) + an implementation (`infrastructure`) |
+
+  Design writes a one-line **split criterion** for every component or value object beyond the default, and the reviewer flags splits with none.
 - If there is existing code, its current structure is always the first option.
 - When turning existing code into specs (adopt), Claude doesn't recommend anything; it records the current structure.
 
@@ -153,7 +163,7 @@ Example: [examples/convention/](examples/convention/) (Spring backend, 3 layer +
 - **Each business flow step is color-coded**: 🟢 action · response, 🟠 validation, 🟣 external request. The legend sits right under the requirements heading, so you can read what the feature does by following 🟢, then the business checks by following 🟠. The classification follows Cockburn's use-case step kinds.
 - **Existing terms come first.** Before writing requirements, Claude checks the convention's terms first, then other specs' glossaries and the code's entity and enum names, and keeps the same name for the same concept. If the code has `User`, the new spec says user (User), not member (Member). Terms use the business language people actually use, not developer words.
 - **Code names follow the domain terms.** Glossary English names become class and variable names. The checker reports glossary terms missing from design's term ↔ code table and glossary state values missing from the code. Other naming style comes from your conventions.
-- **Architecture follows your conventions.** 3 layer or DDD, design and code follow your conventions. If there are none, Claude recommends a structure that fits the project's size ([Following your team's conventions](#following-your-teams-conventions)).
+- **Architecture follows your conventions.** 3 layer or DDD, design and code follow your conventions. If there are none, Claude recommends the backend default (with its split criteria) for backends, and a size-appropriate structure otherwise ([Following your team's conventions](#following-your-teams-conventions)).
 - **Requirements are written in natural Korean by default** (`# 요구사항`, `## 개요`, `**사용자 이야기:**` …). The English frame (`# Requirements Document`, `## Introduction`, `**User Story:** As a …`) is still accepted, so existing documents keep passing the checks.
 - **Spec and code are linked by number.** Each criterion links to test scenarios (`R1-2 …`, request validations `R1-V1 …`) and one code branch (`// R1-2`). `/spec-mirror:sync` finds the gaps.
 - **They stay in line after sync.** Completion approval records the linked files, and later changes to them are reported. When Claude edits code carrying `// R1-2` outside an implementation task, it decides whether behavior changed; if it did, it stops and asks whether to update the spec first.
