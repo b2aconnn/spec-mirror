@@ -121,16 +121,19 @@ Convention docs are found in two ways (both are read):
 | Backend | backend default | backend default | backend default + events between domains |
 | Frontend | page folders | feature-based | Feature-Sliced Design |
 
-- **The backend default** ([template](templates/convention/architecture-backend.md)) gives each domain `interfaces` (controller, scheduler, consumer) → `application` (one service) → `domain` (entities, repositories), with storage, message queue and external API implementations in `infrastructure`. The principle: **start merged; split only when you can name the criterion.**
+- **The backend default** ([template](templates/convention/architecture-backend.md)) gives each domain `interfaces` (controller, scheduler, consumer) → `application` (one service) → `domain` (entities, repositories), with storage, message queue and external API implementations in `infrastructure`. The principle: **start from the base frame; split only when you can name a numbered criterion.** When the reason goes away, merge back; reasons not in the table are the user's call.
 
-  | What | Create or split when |
-  |---|---|
-  | Application service | the transaction boundary differs, or it no longer fits on a screen (about 300 lines) |
-  | Domain service | a rule needs several entities to decide, or the same rule is used a third time |
-  | Value object, first-class collection | **repetition** (third time), **bundle** (the rule is checked in more than one place), or **bloat** (three methods about one value). Remember: "the number is 3; a rule lives in one place" |
-  | External integration | always an interface (where it is used) + an implementation (`infrastructure`) |
+  | What | Default | Split when |
+  |---|---|---|
+  | Application service | one per domain | **S1** the transaction boundary can't be split inside one class, **S2** over 300 lines |
+  | Entity | a column on an existing entity | **E1** the unit of one row differs, **E2** it is created or changed at a different time |
+  | Computed value | computed on read, not stored | **C1** money results that involve a rule, **C2** counts from data that changes later, **C3** too slow (with evidence) |
+  | Domain service | an entity method | **D1** a rule needs several entities or items together |
+  | Value object | primitive types | the business calls the bundle by one name, and **VO1** it means nothing when split, **VO2** the same bundle is stored twice or more, or **VO3** it has a constraint and is created in two or more places |
+  | First-class collection | `List` | the business calls the list by one name, and **FC1** it has a constraint and is changed in two or more places |
+  | Interface | call the implementation directly | **I1** an outside system, **I2** the implementation isn't decided yet |
 
-  Design writes a one-line **split criterion** for every component or value object beyond the default, and the reviewer flags splits with none.
+  Design 01 lists what was split; 02 and 03 write `나눈 기준: <ID> — <reason>`. The checker flags IDs the convention doesn't define, and the reviewer flags splits whose condition doesn't really hold. If implementation reaches a criterion (say, 300 lines), Claude stops and asks.
 - If there is existing code, its current structure is always the first option.
 - When turning existing code into specs (adopt), Claude doesn't recommend anything; it records the current structure.
 

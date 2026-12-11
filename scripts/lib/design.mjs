@@ -4,6 +4,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { readText, maskFences, h2List, rel, normalizeTitle, words } from './util.mjs'
 import { expandRefs, refExists, critKey } from './refs.mjs'
+import { findConventions } from './convention.mjs'
+
+const SPLIT_ID = /\b([A-Z]{1,2}\d+)\b/g
+const SPLIT_ROW = /^\|\s*\*\*([A-Z]{1,2}\d+)\*\*\s*\|/
 
 const LAYER_TABLE = /^#{3,4} (\d+\.\s*)?기준 ↔ 테스트( 계층)?\s*$/
 
@@ -103,6 +107,20 @@ function subsection(lines, heading) {
   return { line: start + 1, body: out }
 }
 
+/** convention 표 첫 칸에 굵게 쓴 기준 번호(예: | **S1** |). 없으면 빈 Set. */
+export function splitCriteria(root, config) {
+  const ids = new Set()
+  if (!config) return ids
+  for (const f of findConventions(root, config).files) {
+    if (!/\.md$/i.test(f)) continue
+    for (const line of maskFences(readText(path.join(root, f)).split('\n'))) {
+      const m = line.match(SPLIT_ROW)
+      if (m) ids.add(m[1])
+    }
+  }
+  return ids
+}
+
 /** Prework 제목은 기준의 굵은 문장이거나, 그 문장의 단어만으로 줄인 것이어야 한다. */
 function titleMatches(rule, title) {
   if (normalizeTitle(rule) === normalizeTitle(title)) return true
@@ -111,7 +129,7 @@ function titleMatches(rule, title) {
   return titleWords.length > 0 && titleWords.every((w) => ruleWords.has(w))
 }
 
-export function checkDesign(dir, req, root, report, { draft = false } = {}) {
+export function checkDesign(dir, req, root, report, { draft = false, config = null } = {}) {
   const design = parseDesign(dir)
   const missing = report.missing(draft)
   const fi = rel(root, design.index)
@@ -205,6 +223,35 @@ export function checkDesign(dir, req, root, report, { draft = false } = {}) {
       }
       const missing = req.requirements.flatMap((r) => r.criteria.map((c) => `${r.number}.${c.number}`)).filter((id) => !covered.has(id))
       if (missing.length) report.warn('DES017', ft, start + 1, `기준 ↔ 테스트 표에 없는 기준: ${missing.join(', ')}. 어느 테스트가 맡는지 적으세요.`)
+    }
+  }
+
+  // DES018 나눈 기준 번호가 convention에 있어야 한다
+  const known = splitCriteria(root, config)
+  if (known.size) {
+    const list = [...known].join(', ')
+    const checkIds = (text, file, ln, where) => {
+      const ids = [...text.matchAll(SPLIT_ID)].map((m) => m[1])
+      if (!ids.length) report.warn('DES018', file, ln, `${where}에 기준 번호가 없습니다. convention의 번호(${list}) 중 하나를 쓰세요. 댈 번호가 없으면 쪼개지 않습니다.`)
+      for (const id of ids.filter((x) => !known.has(x))) report.warn('DES018', file, ln, `${where}의 ${id} 은(는) convention에 없는 기준 번호입니다. (있는 번호: ${list})`)
+    }
+    for (const spec of design.files.slice(0, 3)) {
+      if (!spec.exists) continue
+      const f = rel(root, spec.path)
+      spec.lines.forEach((line, i) => {
+        const m = line.match(/\*\*나눈 기준:\*\*\s*(.*)$/)
+        if (m) checkIds(m[1].split(/\s[—-]\s/)[0], f, i + 1, '나눈 기준')
+      })
+    }
+    const arch = design.files[0]
+    if (arch.exists) {
+      const fa = rel(root, arch.path)
+      const sec = subsection(arch.lines, /^### 쪼갠 것\s*$/)
+      if (!sec) report.warn('DES018', fa, 1, 'convention에 기준 번호가 있으니 "### 쪼갠 것" 표가 있어야 합니다. 쪼갠 것이 없으면 "없음 (기본 틀 그대로)"이라고 씁니다.')
+      else {
+        const rows = sec.body.filter(({ line }) => /^\|/.test(line) && !/^\|\s*:?-/.test(line)).slice(1)
+        for (const { line, ln } of rows) checkIds(line.split('|')[2] || '', fa, ln, '쪼갠 것 표')
+      }
     }
   }
 

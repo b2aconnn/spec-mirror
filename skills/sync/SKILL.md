@@ -55,6 +55,7 @@ allowed-tools: Bash(node *spec-mirror.mjs* check*), Bash(node *spec-mirror.mjs* 
    - 사용자에게 물어야 하는 항목을 먼저 모아서 묻습니다.
    - 나머지는 테스트 → 코드 순서로 고칩니다.
    - 고치기 전에 `SM convention`으로 convention 문서를 확인하고, 있으면 **전부** 읽고 따릅니다. implement와 같습니다(`rules/convention.md`). 고치는 코드 밖의 convention 위반은 고치지 않고 보고합니다.
+   - convention에 기준 번호가 있으면, design의 `나눈 기준:`이 지금 코드에서도 해당하는지 봅니다. 이유가 사라졌으면(예: I2인데 구현이 정해짐, 1급 컬렉션을 바꾸는 곳이 하나로 줄어듦) 기본 틀로 되돌릴지 묻습니다.
    - 문서를 고쳐야 하는 결정이 나오면 `/spec-mirror:spec` 또는 `/spec-mirror:bugfix`로 문서부터 고치고 재승인을 받습니다.
 
 8. **확인합니다.** 전체 테스트를 실행하고 `SM trace <이름>`을 다시 실행합니다. 결과를 그대로 보고합니다. 실패가 남으면 출력과 함께 보고합니다.

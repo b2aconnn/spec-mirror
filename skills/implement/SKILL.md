@@ -41,6 +41,7 @@ allowed-tools: Bash(node *spec-mirror.mjs* gate*), Bash(node *spec-mirror.mjs* n
    - **convention 문서를 가장 먼저 읽습니다.** `SM convention`으로 목록을 보고 **모든 문서를 끝까지** 읽습니다. 없으면 `rules/convention.md`의 "없을 때"대로 먼저 만듭니다(기존 코드와 design에서 구조를 읽어 초안 → 사용자 확인). 코드 스타일, 포맷, 패키지 배치, 이름, 예외 · 에러 처리, 로깅, 주석, 테스트 작성법, 커밋 규칙까지 구현 내내 따릅니다.
    - 우선순위: spec-mirror 추적 규칙(테스트 이름 `R{N}-{M} <상황>이면 <결과>다`, given / when / then, `R{N}-{M}` 주석, 에러 메시지 원문) → convention → design → `techContext` 문서 · 기존 코드. convention이 추적 규칙과 부딪치면 그 부분만 추적 규칙을 따르고 보고에 적습니다.
    - design이 convention과 다르면 그 태스크를 시작하지 않고 멈춰서 보고합니다. design을 고칠지는 사용자가 정합니다.
+   - **쪼개기**: convention에 기준 번호(예: `S2` · `VO3`)가 있으면, design에 없는 클래스(Service · VO · 1급 컬렉션 · Domain Service · 인터페이스)를 만들지 않습니다. 구현하다가 기준에 도달하면(예: Service가 300줄을 넘음, 값을 만드는 곳이 두 곳이 됨) 멈추고 "<번호>에 도달했는데 쪼갤까요?"라고 묻습니다. 쪼개기로 하면 design을 먼저 고칩니다(`rules/convention.md`의 "기준 번호를 쓰는 곳").
    - 그다음 확인할 것: 언어, 테스트 도구, 테스트 실행 명령, 주석 문법, 가짜 구현(fake)·고정 시계 위치
    - 찾는 곳: convention 문서, design(기능은 05·08, 버그는 Testing Strategy), 설정 `techContext` 문서, 기존 테스트
    - 테스트 종류별 도구와 범위는 convention과 design 05 `테스트 종류` 표를 따릅니다.

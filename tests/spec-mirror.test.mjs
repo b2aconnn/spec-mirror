@@ -247,6 +247,41 @@ describe('design 아키텍처는 convention 이 정한다', () => {
   })
 })
 
+describe('design 나눈 기준 번호 (DES018)', () => {
+  const backend = fs.readFileSync(path.join(ROOT, 'templates', 'convention', 'architecture-backend.md'), 'utf8')
+  const withBackend = () => {
+    const p = project({ only: ['order'] })
+    p.write('docs/convention/architecture.md', backend)
+    return p
+  }
+  const comp = (p) => p.file('order', 'design/02-components.md')
+  const arch = (p) => p.file('order', 'design/01-architecture.md')
+  const addSplitTable = (p, row) => edit(arch(p), '### 구조 설명', `### 쪼갠 것\n\n| 이름 | 기준 | 왜 해당하나 |\n|---|---|---|\n${row}\n\n### 구조 설명`)
+
+  test('convention 에 기준 번호가 없으면 보지 않는다', () => {
+    const p = project({ only: ['order'] })
+    assert.deepEqual(warningsOf(p.check('order'), 'DES018'), [])
+  })
+  test('기준 번호가 있으면 01 의 쪼갠 것 표가 있어야 한다', () => {
+    const p = withBackend()
+    assert.ok(warningsOf(p.check('order'), 'DES018').some((w) => w.message.includes('쪼갠 것')))
+  })
+  test('convention 에 있는 번호면 통과한다', () => {
+    const p = withBackend()
+    addSplitTable(p, '| `PaymentGateway` | I1 | 결제사는 바깥 시스템 |')
+    edit(comp(p), '\n### 2.', '\n**나눈 기준:** VO1 · S1 — 결제사 승인은 트랜잭션 밖에서 해야 함\n\n### 2.')
+    assert.deepEqual(warningsOf(p.check('order'), 'DES018'), [])
+  })
+  test('없는 번호 · 번호 없는 나눈 기준은 경고한다', () => {
+    const p = withBackend()
+    addSplitTable(p, '| `OrderReader` | 반복 | 세 번 씀 |')
+    edit(comp(p), '\n### 2.', '\n**나눈 기준:** X9 — 아무 이유\n\n### 2.')
+    const w = warningsOf(p.check('order'), 'DES018')
+    assert.ok(w.some((x) => x.message.includes('X9')), fmt(w))
+    assert.ok(w.some((x) => x.message.includes('쪼갠 것 표에 기준 번호가 없습니다')), fmt(w))
+  })
+})
+
 describe('design 파일 구성', () => {
   test('DES003 · DES004 본문 파일 제목과 섹션', () => {
     const p = project()

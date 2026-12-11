@@ -67,7 +67,7 @@ function checkSpecDocs(root, config, name, { draft = false } = {}) {
   if (type === 'feature') {
     result.first = checkRequirements(path.join(dir, 'requirements.md'), root, config, report, { loadFeature: featureLoader(root, config) })
     const hasDesign = fs.existsSync(path.join(dir, 'design.md')) || fs.existsSync(path.join(dir, 'design'))
-    if (hasDesign) result.design = checkDesign(dir, result.first, root, report, { draft })
+    if (hasDesign) result.design = checkDesign(dir, result.first, root, report, { draft, config })
     if (fs.existsSync(tasksFile)) {
       const properties = result.design?.propertiesFile ? result.design.properties : null
       result.tasks = checkTasks(tasksFile, { refDoc: result.first, properties, root, report, draft, refLabel: 'requirements' })

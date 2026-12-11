@@ -54,12 +54,24 @@ spec-mirror는 **명세를 쓰고, 명세와 테스트 · 코드를 잇는 일**
 
 #### 백엔드 기본안
 
-틀: `templates/convention/architecture-backend.md`. 규모와 상관없이 구조는 같습니다. 규모가 커지면 VO · Domain Service 같은 도구를 더 쓰게 될 뿐이고, 언제 쓰는지는 기본안의 기준이 정합니다.
+틀: `templates/convention/architecture-backend.md`. 규모와 상관없이 구조는 같습니다. 규모가 커지면 VO · Domain Service 같은 도구를 더 쓰게 될 뿐이고, 언제 쓰는지는 기본안의 기준 번호가 정합니다.
 
-- **구조**: 도메인마다 패키지 하나에 `interfaces`(Controller · Scheduler · Consumer) → `application`(Service) → `domain`(Entity · Repository 인터페이스)를 두고, 저장소 · 메시지 큐 · 외부 API 구현은 `infrastructure`에 둡니다.
-- **원칙**: 처음에는 합쳐 둡니다. 나눌 때는 기준 중 하나를 이름으로 댈 수 있어야 합니다. 그래서 Application Service는 도메인마다 하나로 시작합니다.
-- **나누는 기준**: Application Service는 트랜잭션 경계가 다르거나 한 화면에 안 들어올 때 나눕니다. Domain Service는 규칙이 여러 Entity를 함께 봐야 하거나 같은 규칙을 세 번째 쓸 때 만듭니다. VO · 1급 컬렉션은 반복(세 번째), 묶음(규칙을 검사하는 곳이 한 곳이 아니게 됨), 비대(메서드 3개) 중 하나일 때 뺍니다. 외부 연동은 인터페이스와 구현으로 나눕니다.
+- **기본 틀**: 도메인마다 `interfaces`(Controller · Scheduler · Consumer) → `application`(Service 하나) → `domain`(Entity · Repository 인터페이스), 저장소 · 메시지 큐 · 외부 API 구현은 `infrastructure`.
+- **원칙**: 기본 틀로 시작하고, 기준 번호를 댈 수 있을 때만 쪼갭니다. 이유가 사라지면 되돌리고, 표에 없는 이유는 사용자가 정합니다.
+- **기준 번호**: Service(S1 트랜잭션 경계, S2 300줄), Entity(E1 한 줄의 단위, E2 바뀌는 때), 저장(C1 규칙이 든 돈, C2 바뀌는 데이터에서 센 값, C3 느림), Domain Service(D1 여러 Entity를 함께 봄), VO(업무에서 한 이름으로 부름 + VO1 떼면 뜻이 없음 · VO2 두 벌 이상 저장 · VO3 조건이 있고 만드는 곳이 둘 이상), 1급 컬렉션(한 이름 + FC1 조건이 있고 바꾸는 곳이 둘 이상), 인터페이스(I1 바깥 시스템, I2 구현 미정).
 - 기준과 이유, 예시는 틀에 있습니다. 초안을 쓸 때 기준은 빼거나 바꾸지 않고, 기존 코드에서 찾은 패키지 이름 · 프레임워크 · 동시성 처리 방식만 채웁니다. 사용자가 기준을 바꾸라고 하면 바꿉니다.
+- 이미 있는 convention(예전 기본안으로 만든 것 포함)은 "있을 때"대로 고치지 않습니다.
+
+#### 기준 번호를 쓰는 곳
+
+convention에 `**S1**`처럼 굵게 쓴 기준 번호가 있으면 다음을 지킵니다. 없으면(팀이 따로 쓴 convention) 그 convention의 방식대로 합니다.
+
+| 단계 | 하는 일 |
+|---|---|
+| design | 기본 틀 밖에 둔 것마다 `**나눈 기준:** <번호> — <왜 해당하는지 한 줄>`을 씁니다. 01에는 쪼갠 것 표를 둡니다([design 형식](feature/design-format.md#01-architecture)). 표에 없는 이유로 쪼개야 하면 멈추고 사용자에게 묻고, 앞으로도 쓸 기준이면 convention 표에 번호를 붙여 추가할지 함께 묻습니다 |
+| implement | 구현하다가 기준에 도달하면(예: S2 300줄을 넘음, VO3 만드는 곳이 둘이 됨) 멈추고 쪼갤지 묻습니다. 쪼개기로 하면 design을 먼저 고칩니다. design에 없는 클래스를 기준 없이 만들지 않습니다 |
+| sync | 쪼갠 이유가 사라졌으면(예: I2인데 구현이 정해짐, 1급 컬렉션을 바꾸는 곳이 하나로 줄어듦) 되돌릴지 묻습니다 |
+| check | `나눈 기준:`의 번호가 convention에 없으면 경고합니다 (DES018) |
 
 ### 문서에 담을 것
 
@@ -108,7 +120,7 @@ convention 문서에 용어(용어집, Glossary, 용어 표 등)가 있으면 **
 | 구현 (implement, sync의 수정, adopt의 도입 작업) | **전부** | 위 내용에 더해 코드 스타일, 포맷, import, 주석, 로깅, 테스트 작성법, 커밋 규칙 |
 
 - design에는 코드 스타일 · 포맷 · 커밋 규칙을 옮겨 적지 않습니다. 구현 단계에서 convention을 직접 보고 지킵니다.
-- 어떤 convention을 따랐는지는 design에 적지 않습니다. design은 convention대로 쓰기만 합니다. 예외로, convention에 나누는 기준이 있으면 기본 구성 밖에 따로 둔 것마다 **나눈 기준**을 적습니다([design 02](feature/design-format.md#02-components-and-interfaces)).
+- 어떤 convention을 따랐는지는 design에 적지 않습니다. design은 convention대로 쓰기만 합니다. 예외로, convention에 기준 번호가 있으면 기본 틀 밖에 둔 것마다 **나눈 기준**을 적습니다([기준 번호를 쓰는 곳](#기준-번호를-쓰는-곳)).
 
 ## 다를 때
 
