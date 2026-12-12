@@ -125,7 +125,7 @@ Convention docs are found in two ways (both are read):
 
   | What | Default | Split when |
   |---|---|---|
-  | Application service | one per domain | **S1** the transaction boundary can't be split inside one class, **S2** over 300 lines |
+  | Application service | one per domain | **S1** one flow needs two or more transactions, **S2** over 300 lines |
   | Entity | a column on an existing entity | **E1** the unit of one row differs, **E2** it is created or changed at a different time |
   | Computed value | computed on read, not stored | **C1** money results that involve a rule, **C2** counts from data that changes later, **C3** too slow (with evidence) |
   | Domain service | an entity method | **D1** a rule needs several entities or items together |
