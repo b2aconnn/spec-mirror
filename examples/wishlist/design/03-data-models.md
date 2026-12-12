@@ -92,6 +92,12 @@ enum class SaleStatus {
 
 ### API Endpoints
 
+| # | 그룹 | Method | Path | 요약 | 설명 |
+|---|---|---|---|---|---|
+| 1 | 찜 | PUT | `/api/wishlist/items/{productId}` | 찜하기 | 회원이 마음에 드는 상품을 찜 목록에 담습니다. 이미 찜한 상품이면 기존 찜을 돌려줍니다. |
+| 2 | 찜 | DELETE | `/api/wishlist/items/{productId}` | 찜 해제 | 회원이 찜한 상품을 찜 목록에서 뺍니다. |
+| 3 | 찜 | GET | `/api/wishlist` | 찜 목록 조회 | 회원이 찜한 상품의 지금 가격과 판매 여부를 한눈에 봅니다. |
+
 #### 1. 찜하기
 
 ```http
